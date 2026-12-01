@@ -1,0 +1,543 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Desk bridge wiring</title>
+<style>
+@page { size: 420mm 297mm; margin: 0 }
+html, body { margin: 0; padding: 0; background: #fff; color: #1d1d1b; font-family: "Segoe UI", Arial, sans-serif; }
+.page { width: 420mm; height: 297mm; position: relative; overflow: hidden; page-break-after: always; box-sizing: border-box; }
+.page svg.full { width: 420mm; height: 297mm; display: block; }
+.p2 { padding: 12mm 14mm; }
+h1 { font-size: 7mm; margin: 0 0 1mm; font-weight: 600; }
+h2 { font-size: 4.2mm; margin: 5mm 0 2mm; font-weight: 600; border-bottom: 0.3mm solid #ccc; padding-bottom: 1mm; }
+.sub { color: #666; font-size: 3.2mm; margin-bottom: 3mm; }
+.cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10mm; }
+table { border-collapse: collapse; width: 100%; font-size: 2.9mm; }
+th, td { border-bottom: 0.2mm solid #ddd; padding: 1.1mm 1.5mm; text-align: left; vertical-align: top; }
+th { background: #f3f3f0; font-weight: 600; }
+td.sw { width: 16mm; }
+.note { font-size: 2.9mm; line-height: 1.45; }
+.note li { margin-bottom: 1mm; }
+.warn { background: #fdecea; border-left: 1mm solid #d32f2f; padding: 2mm 3mm; font-size: 2.9mm; margin-top: 3mm; }
+.render { width: 100%; max-height: 118mm; object-fit: contain; border: 0.3mm solid #ddd; border-radius: 2mm; background: #fff; }
+</style></head><body>
+
+<!-- ======================= PAGE 1: wiring diagram ======================= -->
+<div class="page"><svg class="full" id="p1" viewBox="0 0 420 297" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f4f5f6"/><stop offset="0.5" stop-color="#c9ccd0"/><stop offset="1" stop-color="#e6e8ea"/>
+  </linearGradient>
+  <linearGradient id="silverH" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#e9ebed"/><stop offset="0.5" stop-color="#bfc3c8"/><stop offset="1" stop-color="#dfe2e5"/>
+  </linearGradient>
+  <linearGradient id="relayBlue" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#3b8ae6"/><stop offset="1" stop-color="#1557b0"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f6d57a"/><stop offset="1" stop-color="#c9952b"/>
+  </linearGradient>
+  <pattern id="keepout" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="3" stroke="#e57373" stroke-width="0.5"/>
+  </pattern>
+</defs>
+<g id="boards"></g><g id="wires"></g><g id="dots"></g><g id="labels"></g>
+</svg></div>
+
+<!-- ======================= PAGE 2: legend + connection list ======================= -->
+<div class="page p2">
+  <h1>Desk bridge: legend and connection list</h1>
+  <div class="sub">QMOBILI MOTION standing desk, control box SHD03-3 · ESP32-WROOM-32D bridge · wiring as built and tested, 2026-12-02</div>
+  <div class="cols">
+    <div>
+      <h2>Connections</h2>
+      <table id="conn"><tr><th>Wire</th><th>From</th><th>To</th><th>Signal / purpose</th></tr></table>
+    </div>
+    <div>
+      <h2>Wire colours</h2>
+      <table id="legend"><tr><th>Wire</th><th>Meaning</th></tr></table>
+
+      <h2>RJ45 pinout (T568B colours, desk cable)</h2>
+      <table>
+        <tr><th>Pin</th><th>Colour</th><th>Function on this desk</th></tr>
+        <tr><td>1</td><td>orange-white</td><td>Data box → keypad (display), 9600 8N1</td></tr>
+        <tr><td>2</td><td>orange</td><td>Data keypad → box (buttons): <b>split by the relay</b></td></tr>
+        <tr><td>3</td><td>green-white</td><td>not used, passed through</td></tr>
+        <tr><td>4</td><td>blue</td><td>GND</td></tr>
+        <tr><td>5</td><td>blue-white</td><td>GND</td></tr>
+        <tr><td>6</td><td>green</td><td>+5 V from the box (keypad supply). <b>Never</b> to the ESP32</td></tr>
+        <tr><td>7</td><td>brown-white</td><td>box input with weak pull-up, not used, passed through</td></tr>
+        <tr><td>8</td><td>brown</td><td>steady 5 V, not used, passed through</td></tr>
+      </table>
+
+      <h2>Symbols</h2>
+      <table id="symbols"><tr><th>Symbol</th><th>Meaning</th></tr></table>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= PAGE 3: parts, placement, checks ======================= -->
+<div class="page p2">
+  <h1>Parts, placement and checks</h1>
+  <div class="sub">Placement follows the printed enclosure (enclosure/HANDOFF.md). The case hangs upside-down under the desk.</div>
+  <div class="cols">
+    <div>
+      <h2>Placement in the enclosure (top view, lid off)</h2>
+      <img id="render" class="render" src="../../enclosure/renders/base_top.png"
+           onload="document.getElementById('place').style.display='none';document.getElementById('rcap').style.display='block'"
+           onerror="this.style.display='none'">
+      <div id="rcap" class="note" style="display:none;margin-top:1.5mm">
+        Fusion 360 render of the printed base (stand-in boxes, not real board models). KEYPAD end left, DESK BOX end right, back row at the top.<br>
+        <b>Navy</b> = ESP32 (USB-C at the right wall, antenna end towards the middle) ·
+        <b>blue</b> = relay module (screw terminals facing right) ·
+        <b>green</b> = J2 RJ45, keypad · <b>orange</b> = J1 RJ45, desk box ·
+        <b>purple</b> = level shifter between the two zip-tie anchors ·
+        <b>beige</b> = printed base: round corner bosses take the lid's M3 inserts, and the tabs top and bottom are the desk-mount screw tabs.
+      </div>
+      <svg id="place" viewBox="0 0 240 120" style="width:100%;margin-top:2mm"></svg>
+      <h2>How the bypass relay works</h2>
+      <ul class="note">
+        <li><b>ESP32 off / rebooting / updating / crashed:</b> the relay is released, so <b>COM–NC</b> connects the keypad's orange wire straight to the box. The desk works like a normal desk.</li>
+        <li><b>ESP32 running (bridge mode):</b> the relay is energised, so <b>COM–NO</b> connects the box to the ESP32's TX (GPIO17 → LV1/HV1). The ESP32 forwards every keypad packet and adds its own presses.</li>
+        <li>The ESP32 always listens on both data lines (GPIO26 keypad, GPIO27 display) through the level shifter.</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Parts</h2>
+      <table>
+        <tr><th>Ref</th><th>Part</th><th>Size (measured)</th></tr>
+        <tr><td>U1</td><td>ESP32 DevKit, 30-pin, ESP32-WROOM-32D, USB-C</td><td>51 × 28 mm, 4 × Ø3 holes</td></tr>
+        <tr><td>U2</td><td>4-channel logic level converter (BSS138, "MH"), no pins, soldered wires</td><td>15 × 12.5 × 3 mm</td></tr>
+        <tr><td>K1</td><td>1-channel 5 V relay module, low-level trigger (SRD-05VDC-SL-C)</td><td>42.5 × 16.5 × 18 mm</td></tr>
+        <tr><td>J1, J2</td><td>RJ45 breakout board with 8-way 2.54 mm screw terminal</td><td>24.5 × 33 mm, 2 holes 20 mm apart</td></tr>
+        <tr><td>—</td><td>5 V USB phone charger (1 A or more) + USB-C cable</td><td>external</td></tr>
+        <tr><td>—</td><td>2 × RJ45 patch cables (keypad and box side)</td><td>external</td></tr>
+      </table>
+
+      <h2>Before powering up</h2>
+      <ol class="note">
+        <li>Continuity J1 ↔ J2 for pins 1, 3, 4, 5, 6, 7, 8.</li>
+        <li>With nothing powered: J2 pin 2 ↔ J1 pin 2 <b>connected</b> (relay COM–NC). J1 pin 2 ↔ HV1 <b>open</b>.</li>
+        <li><b>No</b> connection between J1/J2 pin 6 (desk +5 V) and ESP32 VIN or 3V3.</li>
+        <li>LV ↔ 3V3, LV-side GND ↔ ESP32 GND, relay VCC ↔ VIN.</li>
+        <li>Power the ESP32 from USB only. The relay clicks on within a few seconds once the bridge is running.</li>
+      </ol>
+      <h2>After assembly (firmware checks)</h2>
+      <ol class="note">
+        <li>Keypad works normally (M shows the height, ▲/▼ move).</li>
+        <li>Unplug the ESP32's USB: the relay clicks off, and the keypad still works.</li>
+        <li>One go-to-height from the app or web page lands exactly.</li>
+        <li>One wireless update (keypad stays usable during it).</li>
+      </ol>
+      <div class="warn"><b>Do not</b> power the ESP32 from the desk's +5 V (pin 6, green). It drops to 4.2 V under the ESP32's load and the keypad fails. The level shifter's <b>HV</b> pin is the only thing allowed on it.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+function el(parent, tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e);
+  return e;
+}
+const svg = document.getElementById('p1');
+const gB = svg.querySelector('#boards'), gW = svg.querySelector('#wires'),
+      gD = svg.querySelector('#dots'), gL = svg.querySelector('#labels');
+const txt = (g, x, y, s, size, opts = {}) => el(g, 'text', Object.assign({ x, y, 'font-size': size,
+  'font-family': 'Segoe UI, Arial, sans-serif', fill: '#1d1d1b' }, opts), s);
+
+// ---------- wire colours ----------
+const C = {
+  orW: { base: '#fbfbfb', stripe: '#f57c00', name: 'orange-white' },
+  or:  { base: '#f57c00', name: 'orange' },
+  gnW: { base: '#fbfbfb', stripe: '#2e9e44', name: 'green-white' },
+  gn:  { base: '#2e9e44', name: 'green' },
+  blW: { base: '#fbfbfb', stripe: '#1e63d6', name: 'blue-white' },
+  bl:  { base: '#1e63d6', name: 'blue' },
+  brW: { base: '#fbfbfb', stripe: '#7a4a24', name: 'brown-white' },
+  br:  { base: '#7a4a24', name: 'brown' },
+  yel: { base: '#f4c20d', name: 'yellow' },
+  gry: { base: '#9aa0a6', name: 'grey' },
+  vio: { base: '#8e44ad', name: 'violet' },
+  cya: { base: '#00acc1', name: 'cyan' },
+  pnk: { base: '#e91e63', name: 'pink' },
+  red: { base: '#d32f2f', name: 'red' },
+  blk: { base: '#2b2b2b', name: 'black' },
+};
+function wire(pts, c) {
+  const d = 'M' + pts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' L ');
+  const common = { d, fill: 'none', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' };
+  el(gW, 'path', Object.assign({ stroke: '#1a1a1a', 'stroke-width': 1.55 }, common));
+  el(gW, 'path', Object.assign({ stroke: c.base, 'stroke-width': 1.05 }, common));
+  if (c.stripe) el(gW, 'path', Object.assign({ stroke: c.stripe, 'stroke-width': 1.05, 'stroke-dasharray': '2.4 2.4', 'stroke-linecap': 'butt' }, common));
+}
+const dot = (x, y) => el(gD, 'circle', { cx: x, cy: y, r: 1.15, fill: '#111', stroke: '#fff', 'stroke-width': 0.3 });
+const hole = (g, x, y, r) => { el(g, 'circle', { cx: x, cy: y, r: r + 0.9, fill: 'url(#gold)' }); el(g, 'circle', { cx: x, cy: y, r, fill: '#fff', stroke: '#8a6a1c', 'stroke-width': 0.2 }); };
+function screw(g, x, y, r) {
+  el(g, 'circle', { cx: x, cy: y, r, fill: 'url(#silver)', stroke: '#777', 'stroke-width': 0.25 });
+  el(g, 'line', { x1: x - r * 0.75, y1: y, x2: x + r * 0.75, y2: y, stroke: '#555', 'stroke-width': 0.45 });
+}
+function callout(x, y, title, sub, anchor = 'start') {
+  txt(gL, x, y, title, 3.1, { 'font-weight': 600, 'text-anchor': anchor });
+  if (sub) txt(gL, x, y + 3.6, sub, 2.2, { fill: '#555', 'text-anchor': anchor });
+}
+
+// ---------- RJ45 breakout (2:1). Board 66 x 49 (33 x 24.5 mm). jackLeft: jack at left end ----------
+const TERM_Y = i => 206.72 + i * 5.08;     // terminal screw centres (board y = 200)
+function rj45(x, y, jackLeft, ref, name) {
+  const g = el(gB, 'g', {});
+  el(g, 'rect', { x, y, width: 66, height: 49, rx: 1.6, fill: '#1e6b3a', stroke: '#0e3a1f', 'stroke-width': 0.5 });
+  // silkscreen lines
+  el(g, 'rect', { x: x + 1.5, y: y + 1.5, width: 63, height: 46, rx: 1, fill: 'none', stroke: '#d9efe0', 'stroke-width': 0.2, opacity: 0.6 });
+  const jx = jackLeft ? x - 2 : x + 66 - 42 + 2;     // jack overhangs the edge by 2
+  // jack body (metal shield)
+  el(g, 'rect', { x: jx, y: y + 8.5, width: 42, height: 32, rx: 1, fill: 'url(#silver)', stroke: '#6d7278', 'stroke-width': 0.4 });
+  // opening at the outer end
+  const ox = jackLeft ? jx : jx + 42 - 6;
+  el(g, 'rect', { x: ox, y: y + 12.5, width: 6, height: 24, fill: '#2a2a2a' });
+  for (let k = 0; k < 8; k++) el(g, 'line', { x1: ox + 1, y1: y + 14.5 + k * 2.85, x2: ox + 5, y2: y + 14.5 + k * 2.85, stroke: '#e0b84a', 'stroke-width': 0.5 });
+  // latch notch + embossed lines
+  el(g, 'rect', { x: jackLeft ? jx + 6.5 : jx + 42 - 10.5, y: y + 21.5, width: 4, height: 6, fill: '#9aa0a6' });
+  for (let k = 0; k < 4; k++) el(g, 'line', { x1: jx + 14 + k * 4, y1: y + 10, x2: jx + 14 + k * 4, y2: y + 39, stroke: '#aeb3b8', 'stroke-width': 0.3 });
+  txt(g, jx + 21, y + 26.5, 'RJ45  8P8C', 2.6, { 'text-anchor': 'middle', fill: '#5b6168', 'font-weight': 600 });
+  // mounting holes (20 mm apart across the width, ~13 mm from the jack end)
+  const hx = jackLeft ? x + 26 : x + 66 - 26;
+  hole(g, hx, y + 4.5, 1.5); hole(g, hx, y + 44.5, 1.5);
+  // 8-way screw terminal at the other end
+  const tx = jackLeft ? x + 66 - 16 : x + 1;
+  el(g, 'rect', { x: tx, y: y + 3.4, width: 15, height: 42.2, rx: 0.6, fill: '#1f7fcc', stroke: '#0f4c80', 'stroke-width': 0.4 });
+  const pins = [];
+  for (let i = 0; i < 8; i++) {
+    const py = TERM_Y(i) - 200 + y;
+    screw(g, tx + 7.5, py, 1.75);
+    // wire entry on the outer side
+    el(g, 'rect', { x: jackLeft ? tx + 12.2 : tx + 0.3, y: py - 1.2, width: 2.5, height: 2.4, fill: '#0b2d4d' });
+    // pin number on the PCB
+    txt(g, jackLeft ? tx - 2.2 : tx + 17.2, py + 0.9, String(i + 1), 2.2, { 'text-anchor': 'middle', fill: '#e8f5ec', 'font-weight': 600 });
+    pins.push([jackLeft ? x + 66 : x, py]);
+  }
+  callout(x + 33, y - 3.2, ref + ': ' + name, null, 'middle');
+  return pins;
+}
+
+// ---------- ESP32 DevKit 30-pin (2:1). Board 102 x 56 (51 x 28 mm). Antenna left, USB-C right ----------
+const TOP = ['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+const BOT = ['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+const USED = { 'TX2': C.yel, 'D4': C.gry, '3V3': C.pnk, 'D26': C.vio, 'D27': C.cya, 'VIN': C.red };
+const pinX = (x, i) => x + 15.4 + i * 5.08;
+function esp32(x, y) {
+  const g = el(gB, 'g', {});
+  el(g, 'rect', { x, y, width: 102, height: 56, rx: 2, fill: '#171717', stroke: '#000', 'stroke-width': 0.5 });
+  [[5, 5], [97, 5], [5, 51], [97, 51]].forEach(([dx, dy]) => hole(g, x + dx, y + dy, 1.5));
+  // module: antenna part + shield
+  el(g, 'rect', { x: x + 0.6, y: y + 10, width: 51, height: 36, rx: 0.8, fill: '#1c2a3a', stroke: '#0a0f15', 'stroke-width': 0.3 });
+  el(g, 'rect', { x: x - 1.5, y: y + 9, width: 15, height: 38, fill: 'url(#keepout)', opacity: 0.55 });
+  let d = `M ${x + 3} ${y + 14}`;
+  for (let k = 0; k < 6; k++) { const yy = y + 14 + k * 4.6; d += ` L ${x + 10} ${yy} L ${x + 10} ${yy + 2.3} L ${x + 3} ${yy + 2.3} L ${x + 3} ${yy + 4.6}`; }
+  el(g, 'path', { d, fill: 'none', stroke: '#d9a93b', 'stroke-width': 0.8 });
+  el(g, 'rect', { x: x + 13, y: y + 11.5, width: 37, height: 33, rx: 0.8, fill: 'url(#silver)', stroke: '#7c8288', 'stroke-width': 0.4 });
+  txt(g, x + 31.5, y + 24, 'ESPRESSIF', 2.6, { 'text-anchor': 'middle', fill: '#7d838a', 'font-weight': 700 });
+  txt(g, x + 31.5, y + 28.5, 'ESP32-WROOM-32D', 2.2, { 'text-anchor': 'middle', fill: '#7d838a' });
+  txt(g, x + 31.5, y + 32.5, 'FCC ID: 2AC7Z-ESPWROOM32D', 1.4, { 'text-anchor': 'middle', fill: '#8d939a' });
+  // USB-UART chip, regulator, buttons, LEDs
+  el(g, 'rect', { x: x + 60, y: y + 22, width: 9, height: 9, fill: '#101010', stroke: '#444', 'stroke-width': 0.3 });
+  txt(g, x + 64.5, y + 27.3, 'CH340', 1.5, { 'text-anchor': 'middle', fill: '#999' });
+  el(g, 'rect', { x: x + 74, y: y + 17, width: 7, height: 10, fill: '#101010', stroke: '#444', 'stroke-width': 0.3 });
+  el(g, 'rect', { x: x + 74.5, y: y + 14.5, width: 6, height: 3, fill: '#bfc3c8' });
+  txt(g, x + 77.5, y + 23, '1117', 1.4, { 'text-anchor': 'middle', fill: '#999' });
+  [['EN', y + 9.5], ['BOOT', y + 40.5]].forEach(([n, by]) => {
+    el(g, 'rect', { x: x + 84, y: by, width: 6, height: 6, rx: 0.5, fill: '#d0d3d6', stroke: '#777', 'stroke-width': 0.3 });
+    el(g, 'circle', { cx: x + 87, cy: by + 3, r: 1.6, fill: '#222' });
+    txt(g, x + 87, by + (n === 'EN' ? -0.8 : 8.3), n, 1.5, { 'text-anchor': 'middle', fill: '#ddd' });
+  });
+  el(g, 'rect', { x: x + 70, y: y + 39, width: 2.4, height: 1.6, fill: '#ff3b30' });
+  el(g, 'rect', { x: x + 70, y: y + 42, width: 2.4, height: 1.6, fill: '#4fc3f7' });
+  // USB-C receptacle (overhangs the edge)
+  el(g, 'rect', { x: x + 90, y: y + 19, width: 15, height: 18, rx: 3, fill: 'url(#silverH)', stroke: '#6d7278', 'stroke-width': 0.4 });
+  el(g, 'rect', { x: x + 101.5, y: y + 22, width: 2.4, height: 12, rx: 1.2, fill: '#2a2a2a' });
+  // header pins + labels
+  const pos = {};
+  for (let i = 0; i < 15; i++) {
+    const px = pinX(x, i);
+    [[TOP[i], y + 3, 'T'], [BOT[i], y + 53, 'B']].forEach(([name, py, side]) => {
+      const used = USED[name] || (name === 'GND' && i === 13);
+      el(g, 'rect', { x: px - 1.6, y: py - 1.6, width: 3.2, height: 3.2, fill: '#222', stroke: '#555', 'stroke-width': 0.2 });
+      el(g, 'circle', { cx: px, cy: py, r: 0.9, fill: 'url(#gold)' });
+      if (used) el(g, 'circle', { cx: px, cy: py, r: 2.1, fill: 'none', stroke: (USED[name] || C.blk).base === '#2b2b2b' ? '#ffffff' : (USED[name] || C.blk).base, 'stroke-width': 0.5 });
+      const ly = side === 'T' ? py + 3.6 : py - 3.0;
+      const t = txt(g, px, ly, name, 1.75, { 'text-anchor': side === 'T' ? 'end' : 'start', fill: used ? '#fff' : '#9a9a9a',
+        'font-weight': used ? 700 : 400, transform: `rotate(-90 ${px} ${ly})`, 'dominant-baseline': 'central' });
+      pos[side + name + (name === 'GND' ? i : '')] = [px, py];
+    });
+  }
+  callout(x + 51, 30, 'U1: ESP32 DevKit (30-pin, ESP32-WROOM-32D)', 'powered from USB-C only · hatched = antenna keep-out', 'middle');
+  return pos;
+}
+
+// ---------- Level shifter (3:1). Board 45 x 37.5 (15 x 12.5 mm) ----------
+const SH_X = j => 170 + 3.45 + j * 7.62;
+function shifter(x, y) {
+  const g = el(gB, 'g', {});
+  el(g, 'rect', { x, y, width: 45, height: 37.5, rx: 1.2, fill: '#1b3f94', stroke: '#0b1f4d', 'stroke-width': 0.5 });
+  const HV = ['HV1', 'HV2', 'HV', 'GND', 'HV3', 'HV4'], LV = ['LV1', 'LV2', 'LV', 'GND', 'LV3', 'LV4'];
+  for (let j = 0; j < 6; j++) {
+    const px = SH_X(j);
+    [[y + 3.5, LV[j], y + 8.4], [y + 34, HV[j], y + 30.6]].forEach(([py, n, ly]) => {
+      el(g, 'circle', { cx: px, cy: py, r: 2.0, fill: 'url(#gold)' });
+      el(g, 'circle', { cx: px, cy: py, r: 0.9, fill: '#0b1f4d' });
+      txt(g, px, ly, n, 1.9, { 'text-anchor': 'middle', fill: '#fff', 'font-weight': 600 });
+    });
+  }
+  // 4 MOSFETs (SOT-23) + 8 resistors
+  for (let k = 0; k < 4; k++) {
+    const mx = x + 4 + k * 10.3;
+    el(g, 'rect', { x: mx, y: y + 15.3, width: 6, height: 3.8, fill: '#111', stroke: '#444', 'stroke-width': 0.2 });
+    [[mx + 1, y + 14.3], [mx + 4, y + 14.3], [mx + 2.5, y + 19.1]].forEach(([lx, ly]) => el(g, 'rect', { x: lx, y: ly, width: 1, height: 1, fill: '#cfcfcf' }));
+    [y + 11.5, y + 22.5].forEach(ry => {
+      el(g, 'rect', { x: mx + 0.5, y: ry, width: 5, height: 2.2, fill: '#111' });
+      el(g, 'rect', { x: mx + 0.5, y: ry, width: 1, height: 2.2, fill: '#cfcfcf' });
+      el(g, 'rect', { x: mx + 4.5, y: ry, width: 1, height: 2.2, fill: '#cfcfcf' });
+    });
+  }
+  callout(x + 56, y + 19, 'U2: level shifter', '4-ch BSS138 · drawn 3:1', 'start');
+}
+
+// ---------- Relay module (2:1). Board 85 x 33 (42.5 x 16.5 mm) ----------
+function relay(x, y) {
+  const g = el(gB, 'g', {});
+  el(g, 'rect', { x, y, width: 85, height: 33, rx: 1.2, fill: '#1d56b5', stroke: '#0d2f66', 'stroke-width': 0.5 });
+  // header (left end)
+  [['VCC', 10], ['GND', 16.5], ['IN', 23]].forEach(([n, dy]) => {
+    el(g, 'rect', { x: x + 1.5, y: y + dy - 1.6, width: 3.2, height: 3.2, fill: '#111' });
+    el(g, 'circle', { cx: x + 3.1, cy: y + dy, r: 0.9, fill: 'url(#gold)' });
+    txt(g, x + 6.2, y + dy + 0.7, n, 2.0, { fill: '#fff', 'font-weight': 600 });
+  });
+  // LEDs, optocoupler, transistor, diode
+  el(g, 'rect', { x: x + 14, y: y + 3, width: 2.6, height: 1.6, fill: '#ff3b30' });
+  txt(g, x + 17.5, y + 4.4, 'PWR', 1.4, { fill: '#cfe0ff' });
+  el(g, 'rect', { x: x + 14, y: y + 28.4, width: 2.6, height: 1.6, fill: '#34c759' });
+  txt(g, x + 17.5, y + 29.8, 'IN', 1.4, { fill: '#cfe0ff' });
+  el(g, 'rect', { x: x + 16, y: y + 11, width: 6, height: 8, fill: '#111' });
+  el(g, 'rect', { x: x + 23.5, y: y + 20.5, width: 3.5, height: 4, rx: 1.7, fill: '#111' });
+  el(g, 'rect', { x: x + 23, y: y + 9, width: 3, height: 7, fill: '#111' }); el(g, 'rect', { x: x + 23, y: y + 14.6, width: 3, height: 1, fill: '#ccc' });
+  // relay cube
+  el(g, 'rect', { x: x + 28, y: y + 2, width: 37, height: 29, rx: 1, fill: 'url(#relayBlue)', stroke: '#0a3a80', 'stroke-width': 0.5 });
+  txt(g, x + 46.5, y + 10, 'SONGLE', 2.8, { 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700 });
+  txt(g, x + 46.5, y + 15, 'SRD-05VDC-SL-C', 2.1, { 'text-anchor': 'middle', fill: '#e8f0ff' });
+  txt(g, x + 46.5, y + 19.5, '10A 250VAC  10A 30VDC', 1.5, { 'text-anchor': 'middle', fill: '#e8f0ff' });
+  txt(g, x + 46.5, y + 23.5, '10A 125VAC  10A 28VDC', 1.5, { 'text-anchor': 'middle', fill: '#e8f0ff' });
+  // 3-way screw terminal (right end)
+  el(g, 'rect', { x: x + 68, y: y + 2.5, width: 16, height: 28, rx: 0.6, fill: '#1f7fcc', stroke: '#0f4c80', 'stroke-width': 0.4 });
+  [['NO', 7], ['COM', 16.5], ['NC', 26]].forEach(([n, dy]) => {
+    screw(g, x + 74, y + dy, 2.4);
+    el(g, 'rect', { x: x + 81.3, y: y + dy - 1.5, width: 2.5, height: 3, fill: '#0b2d4d' });
+    txt(g, x + 67, y + dy + 0.7, n, 1.9, { 'text-anchor': 'end', fill: '#fff', 'font-weight': 700 });
+  });
+  callout(x + 42.5, y - 3.5, 'K1: relay module (5 V, low-level trigger)', null, 'middle');
+}
+
+// ---------- external parts ----------
+function keypad(x, y) {
+  const g = el(gB, 'g', {});
+  el(g, 'rect', { x, y, width: 28, height: 58, rx: 4, fill: '#e3e3e1', stroke: '#9a9a96', 'stroke-width': 0.5 });
+  el(g, 'rect', { x: x + 4, y: y + 5, width: 20, height: 9, rx: 1, fill: '#111' });
+  txt(g, x + 14, y + 12, '70.0', 6, { 'text-anchor': 'middle', fill: '#ff3b30', 'font-family': 'Consolas, monospace', 'font-weight': 700 });
+  ['M', '1', '2', '3', '4'].forEach((n, k) => { const bx = x + 7 + (k % 3) * 7, by = y + 21 + Math.floor(k / 3) * 8;
+    el(g, 'circle', { cx: bx, cy: by, r: 2.7, fill: '#fafafa', stroke: '#888', 'stroke-width': 0.3 });
+    txt(g, bx, by + 0.9, n, 2.3, { 'text-anchor': 'middle', fill: '#333', 'font-weight': 600 }); });
+  [['▲', 42], ['▼', 49.5]].forEach(([n, dy]) => { el(g, 'rect', { x: x + 8, y: y + dy - 3, width: 12, height: 6, rx: 3, fill: '#fafafa', stroke: '#888', 'stroke-width': 0.3 });
+    txt(g, x + 14, y + dy + 1.1, n, 3, { 'text-anchor': 'middle', fill: '#333' }); });
+  txt(gL, x + 14, y - 3, 'Desk keypad', 3, { 'text-anchor': 'middle', 'font-weight': 600 });
+}
+function controlBox(x, y) {
+  const g = el(gB, 'g', {});
+  el(g, 'rect', { x, y, width: 30, height: 60, rx: 2, fill: '#3a3d42', stroke: '#1d1f22', 'stroke-width': 0.5 });
+  for (let k = 0; k < 6; k++) el(g, 'line', { x1: x + 4, y1: y + 6 + k * 3, x2: x + 26, y2: y + 6 + k * 3, stroke: '#2a2c30', 'stroke-width': 1 });
+  txt(g, x + 15, y + 30, 'SHD03-3', 3.2, { 'text-anchor': 'middle', fill: '#e6e6e6', 'font-weight': 700 });
+  txt(g, x + 15, y + 34.5, 'control box', 2.2, { 'text-anchor': 'middle', fill: '#bdbdbd' });
+  el(g, 'rect', { x: x - 1, y: y + 23, width: 4, height: 7, fill: '#111' });
+  txt(gL, x + 15, y - 3, 'Desk control box', 3, { 'text-anchor': 'middle', 'font-weight': 600 });
+}
+function charger(x, y) {
+  const g = el(gB, 'g', {});
+  el(g, 'rect', { x, y, width: 26, height: 24, rx: 3, fill: '#fafafa', stroke: '#9a9a96', 'stroke-width': 0.5 });
+  el(g, 'rect', { x: x + 26, y: y + 7, width: 4, height: 2.5, fill: '#c9ccd0' }); el(g, 'rect', { x: x + 26, y: y + 14.5, width: 4, height: 2.5, fill: '#c9ccd0' });
+  txt(g, x + 13, y + 10.5, '5V USB', 2.6, { 'text-anchor': 'middle', fill: '#333', 'font-weight': 700 });
+  txt(g, x + 13, y + 14.5, 'charger', 2.2, { 'text-anchor': 'middle', fill: '#555' });
+  txt(g, x + 13, y + 18.5, '≥ 1 A', 2, { 'text-anchor': 'middle', fill: '#777' });
+}
+function cable(pts, w, color) {   // thick grey patch/USB cable
+  const d = 'M' + pts.map(p => p.join(' ')).join(' L ');
+  el(gB, 'path', { d, fill: 'none', stroke: '#555', 'stroke-width': w + 0.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+  el(gB, 'path', { d, fill: 'none', stroke: color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+}
+function rjPlug(x, y, pointRight) {
+  el(gB, 'rect', { x: pointRight ? x : x - 10, y: y - 7, width: 10, height: 14, rx: 1, fill: '#e8eef6', 'fill-opacity': 0.85, stroke: '#8aa0b8', 'stroke-width': 0.4 });
+  el(gB, 'rect', { x: pointRight ? x + 6 : x - 10, y: y - 5, width: 4, height: 10, fill: '#d9b24a', 'fill-opacity': 0.6 });
+}
+
+// ---------- place everything ----------
+cable([[30, 222], [36, 222]], 3.6, '#9aa0a6'); rjPlug(32, 222, true);
+keypad(3, 193);
+const J2 = rj45(40, 200, true, 'J2', 'KEYPAD side RJ45');
+const J1 = rj45(314, 200, false, 'J1', 'DESK BOX side RJ45');
+cable([[384, 224.5], [389, 224.5]], 3.6, '#9aa0a6'); rjPlug(390, 224.5, false);
+controlBox(389, 195);
+relay(40, 45);
+shifter(170, 140);
+const U1 = esp32(250, 60);
+cable([[355, 88], [380, 88], [380, 80], [384, 80]], 2.2, '#2b2b2b');
+el(gB, 'rect', { x: 351, y: 85, width: 7, height: 6, rx: 1.2, fill: '#2b2b2b' });
+charger(384, 68);
+
+// ---------- wires ----------
+const LANE = i => 258 + i * 4.2;
+const XL = i => 110 + (7 - i) * 3.5, XR = i => 310 - (7 - i) * 3.5;
+const pairCol = [C.orW, C.or, C.gnW, C.bl, C.blW, C.gn, C.brW, C.br];
+// straight-through pairs (all except pin 2)
+[0, 2, 3, 4, 5, 6, 7].forEach(i => {
+  const y = TERM_Y(i);
+  wire([[106, y], [XL(i), y], [XL(i), LANE(i)], [XR(i), LANE(i)], [XR(i), y], [314, y]], pairCol[i]);
+});
+// taps to the level shifter HV side
+const HVY = 174, LVY = 143.5;
+wire([[SH_X(4), LANE(0)], [SH_X(4), HVY]], C.orW); dot(SH_X(4), LANE(0));   // HV3 <- pin 1
+wire([[SH_X(3), LANE(3)], [SH_X(3), HVY]], C.bl);  dot(SH_X(3), LANE(3));   // GND <- pin 4
+wire([[SH_X(2), LANE(5)], [SH_X(2), HVY]], C.gn);  dot(SH_X(2), LANE(5));   // HV  <- pin 6
+// orange, keypad side: J2.2 -> HV2 and relay NC
+wire([[106, TERM_Y(1)], [108, TERM_Y(1)], [108, 190], [SH_X(1), 190], [SH_X(1), HVY]], C.or);
+wire([[133, 190], [133, 71], [125, 71]], C.or); dot(133, 190);
+// orange, box side: J1.2 -> relay COM
+wire([[314, TERM_Y(1)], [312, TERM_Y(1)], [312, 195], [138, 195], [138, 61.5], [125, 61.5]], C.or);
+// HV1 -> relay NO (ESP32 TX path)
+wire([[SH_X(0), HVY], [SH_X(0), 185], [143, 185], [143, 52], [125, 52]], C.yel);
+// relay header
+wire([[40, 55], [22, 55], [22, 126], [336.52, 126], [336.52, 113]], C.red);                 // VCC -> VIN
+wire([[40, 61.5], [26, 61.5], [26, 122], [331.44, 122], [331.44, 113]], C.blk);             // GND -> GND
+wire([[40, 68], [30, 68], [30, 118], [222, 118], [222, 183], [SH_X(5), 183], [SH_X(5), HVY]], C.gry);  // IN <- HV4
+// LV side -> ESP32
+wire([[SH_X(3), LVY], [SH_X(3), 122]], C.blk); dot(SH_X(3), 122);                                    // LV GND
+wire([[SH_X(2), LVY], [SH_X(2), 42], [336.52, 42], [336.52, 63]], C.pnk);                           // LV -> 3V3
+wire([[SH_X(0), LVY], [SH_X(0), 50], [306.04, 50], [306.04, 63]], C.yel);                           // LV1 -> TX2 (GPIO17)
+wire([[SH_X(5), LVY], [SH_X(5), 46], [316.2, 46], [316.2, 63]], C.gry);                             // LV4 -> D4
+wire([[SH_X(1), LVY], [SH_X(1), 132], [306.04, 132], [306.04, 113]], C.vio);                        // LV2 -> D26
+wire([[SH_X(4), LVY], [SH_X(4), 136], [311.12, 136], [311.12, 113]], C.cya);                        // LV3 -> D27
+
+// ---------- signal tags ----------
+function tag(x, y, s, c, anchor = 'start') {
+  const w = s.length * 1.35 + 3;
+  const rx = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
+  el(gL, 'rect', { x: rx, y: y - 2.4, width: w, height: 3.4, rx: 0.8, fill: '#fff', stroke: c.base === '#fbfbfb' ? c.stripe : c.base, 'stroke-width': 0.4 });
+  txt(gL, rx + w / 2, y + 0.2, s, 2.1, { 'text-anchor': 'middle', fill: '#222', 'font-weight': 600 });
+}
+tag(240, 49.2, 'GPIO17 TX → box', C.yel);
+tag(258, 45.2, 'GPIO4 → relay IN', C.gry);
+tag(268, 41.2, '3.3 V', C.pnk);
+tag(240, 131.2, 'GPIO26 ← keypad data', C.vio);
+tag(254, 135.2, 'GPIO27 ← display data', C.cya);
+tag(80, 125.2, '5 V (VIN) → relay', C.red);
+tag(60, 121.2, 'GND', C.blk);
+tag(70, 117.2, 'relay IN', C.gry);
+tag(150, 189.2, 'keypad → box data (keypad side)', C.or);
+tag(250, 194.2, 'box side → relay COM', C.or);
+tag(150, 184.2, 'ESP32 TX → NO', C.yel);
+tag(200, 257.2, 'pin 1: display data (also to HV3)', C.orW);
+tag(200, 270.0, 'pin 4: GND', C.bl);
+tag(200, 278.4, 'pin 6: desk +5 V (only to HV)', C.gn);
+
+// ---------- title + notes ----------
+txt(gL, 8, 13, 'Desk bridge: wiring diagram', 7, { 'font-weight': 700 });
+txt(gL, 8, 19.5, 'QMOBILI MOTION / SHD03-3 · ESP32 bridge with bypass relay · boards drawn 2:1 (level shifter 3:1), placed as in the enclosure (keypad end left)', 2.6, { fill: '#555' });
+txt(gL, 8, 24, 'Sheet 1 of 3 · 2026-12-02 · legend and connection list: sheet 2 · parts, placement, checks: sheet 3', 2.4, { fill: '#777' });
+const nb = el(gL, 'g', {});
+el(nb, 'rect', { x: 160, y: 274, width: 0, height: 0, fill: 'none' });
+[['●', 'Dot = connection (splice / tap)'], ['┼', 'Crossing without a dot = NOT connected'], ['—', 'Desk wires: T568B colours · ESP32 side: jumper colours']].forEach(([s, t], k) => {
+  txt(gL, 330, 268 + k * 4.4, s, 2.8, { 'font-weight': 700, 'text-anchor': 'middle' });
+  txt(gL, 334, 268 + k * 4.4, t, 2.4, { fill: '#333' });
+});
+txt(gL, 8, 290, 'Keypad side: J2 terminals 1–8 → straight through to J1, except pin 2 (orange), which goes through the relay (NC = keypad, COM = box, NO = ESP32 TX).', 2.4, { fill: '#555' });
+
+// ---------- page 2: legend + connection table ----------
+function swatch(c, w = 14) {
+  const s = `<svg viewBox="0 0 ${w} 4" style="width:${w}mm;height:4mm"><path d="M1 2 L${w - 1} 2" stroke="#1a1a1a" stroke-width="2.2" stroke-linecap="round"/>` +
+    `<path d="M1 2 L${w - 1} 2" stroke="${c.base}" stroke-width="1.5" stroke-linecap="round"/>` +
+    (c.stripe ? `<path d="M1 2 L${w - 1} 2" stroke="${c.stripe}" stroke-width="1.5" stroke-dasharray="2.4 2.4"/>` : '') + '</svg>';
+  return s;
+}
+const legend = [
+  [C.orW, 'orange-white: desk pin 1, display data box → keypad'],
+  [C.or, 'orange: desk pin 2, button data keypad → box (split by the relay)'],
+  [C.gnW, 'green-white: desk pin 3, unused'],
+  [C.bl, 'blue: desk pin 4, GND'],
+  [C.blW, 'blue-white: desk pin 5, GND'],
+  [C.gn, 'green: desk pin 6, desk +5 V (level shifter HV only)'],
+  [C.brW, 'brown-white: desk pin 7, unused'],
+  [C.br, 'brown: desk pin 8, unused'],
+  [C.yel, 'yellow: ESP32 TX path GPIO17 → LV1 → HV1 → relay NO'],
+  [C.gry, 'grey: relay control GPIO4 → LV4 → HV4 → relay IN'],
+  [C.vio, 'violet: GPIO26 ← LV2 (keypad button data, listen)'],
+  [C.cya, 'cyan: GPIO27 ← LV3 (display data, listen)'],
+  [C.pnk, 'pink: ESP32 3V3 → level shifter LV (3.3 V reference)'],
+  [C.red, 'red: ESP32 VIN (5 V from USB) → relay VCC'],
+  [C.blk, 'black: GND (ESP32, relay, level shifter LV side)'],
+];
+const lt = document.getElementById('legend');
+legend.forEach(([c, t]) => lt.insertAdjacentHTML('beforeend', `<tr><td class="sw">${swatch(c)}</td><td>${t}</td></tr>`));
+const conns = [
+  [C.orW, 'J2 · 1', 'J1 · 1, and U2 HV3', 'Display data box → keypad. The ESP32 listens via LV3 → GPIO27'],
+  [C.or, 'J2 · 2 (keypad)', 'U2 HV2, and K1 NC', 'Button data from the keypad. The ESP32 reads it via LV2 → GPIO26. NC = bypass path'],
+  [C.or, 'J1 · 2 (box)', 'K1 COM', 'Button data into the control box'],
+  [C.yel, 'U2 HV1', 'K1 NO', 'ESP32 TX towards the box (used while the relay is energised)'],
+  [C.gnW, 'J2 · 3', 'J1 · 3', 'Unused, passed through'],
+  [C.bl, 'J2 · 4', 'J1 · 4, and U2 GND (HV side)', 'Ground. The level shifter joins desk GND and ESP32 GND'],
+  [C.blW, 'J2 · 5', 'J1 · 5', 'Ground'],
+  [C.gn, 'J2 · 6', 'J1 · 6, and U2 HV', 'Desk +5 V: the level shifter\'s 5 V reference only'],
+  [C.brW, 'J2 · 7', 'J1 · 7', 'Unused, passed through'],
+  [C.br, 'J2 · 8', 'J1 · 8', 'Unused, passed through'],
+  [C.yel, 'U2 LV1', 'U1 GPIO17 (TX2)', 'UART TX, 9600 baud, to the box'],
+  [C.vio, 'U2 LV2', 'U1 GPIO26 (D26)', 'UART RX from the keypad'],
+  [C.cya, 'U2 LV3', 'U1 GPIO27 (D27)', 'UART RX from the box (display)'],
+  [C.gry, 'U2 LV4', 'U1 GPIO4 (D4)', 'Relay control (low = energised)'],
+  [C.gry, 'U2 HV4', 'K1 IN', 'Relay input, switched to a full 5 V by the level shifter'],
+  [C.pnk, 'U2 LV', 'U1 3V3', '3.3 V reference for the level shifter'],
+  [C.blk, 'U2 GND (LV side)', 'U1 GND', 'Ground'],
+  [C.red, 'K1 VCC', 'U1 VIN', 'Relay coil supply, 5 V from the ESP32\'s USB'],
+  [C.blk, 'K1 GND', 'U1 GND', 'Ground'],
+  [{ base: '#555' }, 'U1 USB-C', '5 V USB charger', 'The ESP32\'s only power source'],
+];
+const ct = document.getElementById('conn');
+conns.forEach(([c, a, b, s]) => ct.insertAdjacentHTML('beforeend', `<tr><td class="sw">${swatch(c, 12)}</td><td>${a}</td><td>${b}</td><td>${s}</td></tr>`));
+const sym = document.getElementById('symbols');
+[[`<svg viewBox="0 0 14 6" style="width:14mm;height:6mm"><path d="M1 3 H13 M7 0.5 V5.5" stroke="#333" stroke-width="0.8"/><circle cx="7" cy="3" r="1.2"/></svg>`, 'Dot: wires are connected (splice or tap)'],
+ [`<svg viewBox="0 0 14 6" style="width:14mm;height:6mm"><path d="M1 3 H13 M7 0.5 V5.5" stroke="#333" stroke-width="0.8"/></svg>`, 'Crossing without a dot: <b>not</b> connected'],
+ [`<svg viewBox="0 0 14 6" style="width:14mm;height:6mm"><rect x="1" y="0.5" width="12" height="5" fill="url(#none)" stroke="#e57373" stroke-width="0.4"/><path d="M1 5 L5 0.5 M5 5.5 L10 0.5 M9 5.5 L13 1.5" stroke="#e57373" stroke-width="0.4"/></svg>`, 'Hatched: ESP32 antenna keep-out (no metal, relay or wire bundles within 15 mm)'],
+ [`<svg viewBox="0 0 14 6" style="width:14mm;height:6mm"><circle cx="7" cy="3" r="2.4" fill="none" stroke="#e91e63" stroke-width="0.6"/><circle cx="7" cy="3" r="1" fill="#c9952b"/></svg>`, 'Ringed ESP32 pin: used (ring colour = wire colour)'],
+].forEach(([s, t]) => sym.insertAdjacentHTML('beforeend', `<tr><td class="sw">${s}</td><td>${t}</td></tr>`));
+
+// ---------- page 3: placement sketch ----------
+const pl = document.getElementById('place');
+const P = (tag, a, t) => el(pl, tag, a, t);
+P('rect', { x: 4, y: 8, width: 232, height: 104, rx: 4, fill: '#f6f6f2', stroke: '#888', 'stroke-width': 1 });
+P('text', { x: 6, y: 6, 'font-size': 4.2, fill: '#555' }, 'KEYPAD end (X = 0)');
+P('text', { x: 234, y: 6, 'font-size': 4.2, fill: '#555', 'text-anchor': 'end' }, 'DESK BOX end (X = 114)');
+const box = (x, y, w, h, fill, label, sub) => { P('rect', { x, y, width: w, height: h, rx: 1.5, fill, stroke: '#333', 'stroke-width': 0.5 });
+  P('text', { x: x + w / 2, y: y + h / 2, 'font-size': 4, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 600 }, label);
+  if (sub) P('text', { x: x + w / 2, y: y + h / 2 + 4.8, 'font-size': 3, 'text-anchor': 'middle', fill: '#eef' }, sub); };
+box(10, 14, 85, 33, '#1d56b5', 'K1 relay', 'terminals → middle');
+P('rect', { x: 128, y: 12, width: 30, height: 56, fill: 'url(#kp)', stroke: '#e57373', 'stroke-dasharray': '2 1.5', 'stroke-width': 0.6 });
+P('text', { x: 143, y: 42, 'font-size': 3.2, 'text-anchor': 'middle', fill: '#c62828' }, 'antenna');
+P('text', { x: 143, y: 46, 'font-size': 3.2, 'text-anchor': 'middle', fill: '#c62828' }, 'keep-out');
+box(130, 14, 102, 56, '#171717', 'U1 ESP32', 'antenna ← · → USB-C');
+P('rect', { x: 230, y: 33, width: 8, height: 18, rx: 2, fill: '#c9ccd0', stroke: '#555', 'stroke-width': 0.5 });
+P('text', { x: 238, y: 30, 'font-size': 3, 'text-anchor': 'end', fill: '#555' }, '5V USB');
+box(4, 70, 66, 40, '#1e6b3a', 'J2 RJ45', 'jack through end wall');
+box(170, 70, 66, 40, '#1e6b3a', 'J1 RJ45', 'jack through end wall');
+box(102, 76, 30, 25, '#1b3f94', 'U2', 'shifter');
+[[80, 96], [150, 96]].forEach(([x, y]) => { P('circle', { cx: x, cy: y, r: 2.5, fill: 'none', stroke: '#777', 'stroke-width': 0.6 }); P('text', { x, y: y + 7, 'font-size': 2.8, 'text-anchor': 'middle', fill: '#777' }, 'zip-tie anchor'); });
+
+// ?p=2 / ?p=3 shows a single page (used for previews)
+const m = location.search.match(/p=(\d)/);
+if (m) document.querySelectorAll('.page').forEach((p, i) => { if (i + 1 !== +m[1]) p.style.display = 'none'; });
+</script>
+</body></html>
