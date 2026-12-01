@@ -95,10 +95,17 @@ Measured by the user, or taken from the product listing:
 | `enclosure.py` | The generator script. All dimensions are in `P`. |
 | `DESIGN_BRIEF.md` | Requirements, the measurement table (section 7) and the user's decisions |
 | `base.stl` | Base, ready to print. Binary, mm, oriented floor-down. |
+| `lid.stl` | Lid, ready to print. Binary, mm, 119 × 74.5 × 4.5 mm (2.5 mm plate + 2 mm lip). **Already flipped**: flat outer face on the bed, lip up. |
 | `test_plate.stl` | **Test print**: the base cut down to its floor and internal features. No walls, tabs, labels or corner bosses. Size 114 × 69.5 × 18.6 mm. Used to test-fit the boards. |
 | `smart_desk_enclosure.f3d` | Fusion archive of the whole design: Base, Lid, Reference parts and Test plate |
 
-There's **no lid STL yet**. To make one, export the `Lid` occurrence the same way as the base, and print it flat side down, lip up.
+`lid.stl` was exported in print orientation. The script did this in four steps:
+1. Add a temporary occurrence of the `Lid` component, rotated 180° about X.
+2. Translate it up by the lid's top Z (25.5 mm), so the flat face lands on Z=0.
+3. Export that occurrence's body proxy.
+4. Delete the temporary occurrence.
+
+The model itself was not changed for this, so `enclosure.py` and the `.f3d` are unchanged.
 
 `test_plate.stl` isn't produced by `enclosure.py`. It was made by an ad-hoc script with these steps:
 1. Copy the Base body.
@@ -112,7 +119,9 @@ If the geometry changes, either repeat these steps or add them to the script.
 ## Printing
 Printer: Ender 3 Pro, PLA. The parts fit its 220 × 220 mm bed easily.
 - Base: floor down, no supports; only the openings bridge.
-- Lid: flat side down.
+- Lid: `lid.stl` is already oriented flat side down. It needs no supports.
+  - The lip sits 0.3 mm inside the walls and is notched around the 4 corner bosses.
+  - The screw holes are Ø 3.4 mm clearance holes for M3 screws (about 10 mm long into the 6 mm inserts). They aren't countersunk, so the screw heads stand proud of the lid.
 - Suggested settings, which the user hasn't stated: 0.2 mm layers, 3 perimeters (the walls are 2.5 mm), 20–30 % infill.
 - Clearances: 0.3 mm per side on openings and 0.2 mm around boards (`clr`, `pcb_clr`). These haven't been tuned on the user's printer. The test print is meant to validate them.
 
@@ -130,5 +139,5 @@ Printer: Ender 3 Pro, PLA. The parts fit its 220 × 220 mm bed easily.
    Update `jack_w`, `jack_h`, `rj_hole_x`, `rj_standoff` and the table in `DESIGN_BRIEF.md`. Check that the jack top plus clearance still fits under the lid (inner height `H` = 23).
 3. Optionally, print the two end walls as their own test piece to check the jack and USB-C openings. This was offered to the user but not made yet.
 4. Ask about the desk mounting spot: is there metal nearby, and is there a size limit? Also confirm the screw and insert sizes the user has.
-5. Export `lid.stl`, then re-export everything after any change.
+5. ~~Export `lid.stl`~~ Done 2026-12-01. Re-export `base.stl`, `lid.stl` and `test_plate.stl` after any change to the geometry.
 6. Retention: the relay and level shifter rely on hot glue. If the user wants no glue, add a lid post that presses down on the relay's blue body. Its position on the relay PCB still needs measuring.
