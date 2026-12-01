@@ -31,7 +31,7 @@ Coordinates in the script: X runs along the box, with X=0 at the inner face of t
  top view, lid off
  KEYPAD END (X=0)                                              DESK-BOX END (X=114)
  ┌──────────────────────────────────────────────────────────────────────┐
- │[ RELAY 42.5×31 in frame ]terminals→   keep-out   ((antenna)[ ESP32 ]USB╞ USB-C
+ │[RELAY 42.5×16.5 in frame]terminals→   keep-out   ((antenna)[ ESP32 ]USB╞ USB-C
  │                                                                      │
  ╡[J2 RJ45]   anchor  [level shifter]  anchor                 [J1 RJ45]╞ RJ45
  └──────────────────────────────────────────────────────────────────────┘
@@ -47,9 +47,12 @@ Features in the **Base**:
   - Two ribs behind each board's back edge take the force of plugging in.
   - The jack openings are 16.6 × 14.1 mm, through the end walls.
 - **ESP32:**
-  - It sits on 4 posts, 12 mm tall, so the 7 mm pins underneath hang free.
+  - It sits on 4 **rectangular** posts, 6 (X) × 7 (Y) mm and 12 mm tall, so the 7 mm pins underneath hang free.
+    - The posts were made rectangular on 2026-12-02 because the user's Ender 3 printed the earlier small round Ø 5 mm posts poorly.
+    - Prefer square or rectangular shapes for small features on this printer.
+    - The test plate removes a Ø 8 mm column around each corner boss, which takes a small notch out of the post nearest the boss at the USB end. On the real base, that post merges into the boss instead.
   - At the USB end, the posts have Ø 2.2 mm pilot holes for M2.5 screws.
-  - At the antenna end, the posts end in **plastic pegs** (Ø 2.6 mm), so there's no metal near the antenna.
+  - At the antenna end, the posts end in **round Ø 2.6 mm plastic pegs**, so there's no metal near the antenna. The user asked to keep the pegs round; only the posts are rectangular.
   - The USB-C opening is 12.6 × 7.6 mm with R2.5 corners, sized for a cable plug. Its centre is 15.2 mm above the floor.
 - **Relay:**
   - It sits in a frame, 6 mm tall, that is open at the screw-terminal end.
@@ -69,7 +72,7 @@ Measured by the user, or taken from the product listing:
 |---|---|---|
 | ESP32 (30-pin, USB-C) | PCB 51 × 28 mm. Pins 7 mm below the PCB; PCB plus parts 4 mm high (≈11 mm in total). The USB-C is centred and overhangs the PCB edge by 1–1.5 mm. The antenna is at the end opposite the USB. 4 × Ø 3 mm holes at the corners, with the hole edge ≈1 mm from the PCB edge, so the centres are taken as 2.5 mm in. | user |
 | Level shifter | 15 × 12.5 × 3 mm. The no-pin version is used, with soldered wires. No holes. | user |
-| Relay module | 42.5 × 31 × 18 mm, including the solder pins underneath, which can't be cut. No holes. Screw terminals at one short end; LEDs and a 3-pin header at the other, with the header centred about 2 mm from the edge. | user |
+| Relay module | 42.5 × 16.5 × 18 mm (the width was corrected from 31 mm by the user on 2026-12-02), including the solder pins underneath, which can't be cut. No holes. Screw terminals at one short end; LEDs and a 3-pin header at the other, with the header centred about 2 mm from the edge. | user |
 | RJ45 breakout | PCB 24.49 × 33 mm. 2 holes 20.00 mm apart, centred across the width. 8-way 2.54 mm screw terminal at the end opposite the jack. Product: eMAG EMRO-EMA3-I500755474. | dimensioned drawing in the listing |
 
 **Still assumed. Measure these when the RJ45 boards arrive; they're ordered but haven't arrived:**
@@ -105,16 +108,14 @@ Measured by the user, or taken from the product listing:
 3. Export that occurrence's body proxy.
 4. Delete the temporary occurrence.
 
-The model itself was not changed for this, so `enclosure.py` and the `.f3d` are unchanged.
+The lid's geometry doesn't depend on the relay, so `lid.stl` didn't need re-exporting after the relay width change on 2026-12-02.
 
-`test_plate.stl` isn't produced by `enclosure.py`. It was made by an ad-hoc script with these steps:
-1. Copy the Base body.
-2. Intersect it with a box from (0, 0, −2.5) to (L, W, H), keeping only what's inside.
-3. Subtract cylinders of Ø 8.0 mm from Z=0 upwards at the 4 boss positions (1.5 mm in from each inner corner).
-4. Put the result in a component named "Test plate".
-5. Export it through its occurrence proxy.
+Since 2026-12-02, `enclosure.py` also builds the **Test plate** component, hidden by default. It's the Base with walls, tabs, labels and corner bosses removed. The script itself doesn't export STLs. After running it, export these occurrence body proxies:
+- `Base` → `base.stl`
+- `Test plate` → `test_plate.stl`
+- `Lid` → `lid.stl`, with the flip described above
 
-If the geometry changes, either repeat these steps or add them to the script.
+Then export the `.f3d` archive.
 
 ## Printing
 Printer: Ender 3 Pro, PLA. The parts fit its 220 × 220 mm bed easily.

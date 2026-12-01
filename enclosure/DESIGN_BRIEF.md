@@ -148,7 +148,7 @@ This is a suggestion; any layout that meets [section 5](#5-design-requirements) 
 | ESP32 antenna end (length of unshielded area) | ≈ 6 mm | opposite the USB-C |
 | ESP32 mounting holes (Ø, positions) | often none | 4 × Ø 3 mm, one at each corner, hole edge ≈ 1 mm from the PCB edges (centre ≈ 2.5 mm) |
 | Level shifter L × W | 15.5 × 13.5 mm | 15 × 12.5 mm, 3 mm tall; pins 7 mm below if fitted (available with or without pins). No holes |
-| Relay module L × W × H | 50 × 26 × 19 mm | 42.5 × 31 × 18 mm (including solder pin ends underneath, which can't be cut). Terminals on one short end; LEDs + 3-pin header on the other, header centred, ≈ 2 mm from the end |
+| Relay module L × W × H | 50 × 26 × 19 mm | 42.5 × 16.5 × 18 mm (including solder pin ends underneath, which can't be cut; width corrected from 31 by the user on 2026-12-02). Terminals on one short end; LEDs + 3-pin header on the other, header centred, ≈ 2 mm from the end |
 | Relay module holes (Ø, positions) | 2–4 × Ø 3 mm | none |
 | RJ45 breakout L × W × H | 36 × 36 × 18 or 20 × 18 × 16 mm | 33 × 24.49 mm PCB (eMAG EMRO-EMA3-I500755474, from the listing's drawing). Shielded jack at one short end, front face ≈ flush with the PCB edge; 8-way 2.54 mm screw terminal at the other end, screws facing up, wire entries facing away from the jack. Height to be measured on arrival |
 | RJ45 jack face W × H and its height above that PCB | ≈ 16 × 14 mm | placeholder ≈ 16 × 13.5 mm, sitting on the PCB; measure on arrival |

@@ -1,7 +1,7 @@
 """Desk bridge enclosure: Fusion 360 build script.
 
 Run it via the Fusion MCP or from Utilities > Scripts and Add-Ins. It deletes and rebuilds
-the components "Base", "Lid" and "Reference parts" in the active design.
+the components "Base", "Lid", "Reference parts" and "Test plate" (hidden) in the active design.
 All values are in mm and live in P below: change a value and re-run the script.
 
 Coordinates: X runs along the box (X=0 is the inner face of the KEYPAD end wall,
@@ -30,11 +30,12 @@ P = dict(
     rib_t=2.0, rib_len=5.0,
     # --- ESP32 30-pin ---
     esp_L=51.0, esp_W=28.0, esp_top=4.0,  # esp_top = PCB + parts above the PCB bottom
-    esp_hole=2.5, esp_standoff=12.0, esp_post_d=5.0, esp_pilot=2.2,  # M2.5 at USB end
-    esp_peg_d=2.6, esp_peg_h=2.5,     # plastic pegs at antenna end (no metal near antenna)
+    esp_hole=2.5, esp_standoff=12.0, esp_pilot=2.2,  # M2.5 at USB end
+    esp_post_x=6.0, esp_post_y=7.0,   # rectangular posts (prints better than round on the Ender)
+    esp_peg_d=2.6, esp_peg_h=2.5,     # round plastic pegs at antenna end (no metal near antenna)
     usb_w=12.6, usb_h=7.6, usb_r=2.5, usb_above_pcb=1.6,
     # --- relay module ---
-    rl_L=42.5, rl_W=31.0, rl_H=18.0, rl_x0=3.0,
+    rl_L=42.5, rl_W=16.5, rl_H=18.0, rl_x0=3.0,
     rl_ledge=2.5, rl_frame_h=6.0, frame_t=1.2, rl_pad=4.0,
     # --- level shifter (no pins, soldered) ---
     ls_L=15.0, ls_W=12.5, ls_x0=52.0, ls_y0=8.0, ls_clip_h=3.0, ls_clip_len=4.0,
@@ -102,7 +103,7 @@ def run(_context: str):
         return b
 
     # ---------- remove a previous build ----------
-    for name in ("Base", "Lid", "Reference parts"):
+    for name in ("Base", "Lid", "Reference parts", "Test plate"):
         for i in range(root.occurrences.count - 1, -1, -1):
             occ = root.occurrences.item(i)
             if occ.component.name == name:
@@ -156,12 +157,13 @@ def run(_context: str):
                         xb, j["yc"] + p["jack_w"] / 2 + p["clr"], pcb_top_rj + p["jack_h"] + p["clr"]))
 
     # ESP32 posts: screws at the USB end, plastic pegs at the antenna end
+    px, py_ = p["esp_post_x"] / 2, p["esp_post_y"] / 2
     for hy in (esp["y0"] + p["esp_hole"], esp["y1"] - p["esp_hole"]):
         xs = esp["x1"] - p["esp_hole"]
-        add(base, zcyl(xs, hy, -0.01, p["esp_standoff"], p["esp_post_d"]))
+        add(base, box(xs - px, hy - py_, -0.01, xs + px, hy + py_, p["esp_standoff"]))
         cuts.append(zcyl(xs, hy, p["esp_standoff"] - 8, p["esp_standoff"] + 1, p["esp_pilot"]))
         xa = esp["x0"] + p["esp_hole"]
-        add(base, zcyl(xa, hy, -0.01, p["esp_standoff"], p["esp_post_d"]))
+        add(base, box(xa - px, hy - py_, -0.01, xa + px, hy + py_, p["esp_standoff"]))
         add(base, zcyl(xa, hy, p["esp_standoff"] - 0.01,
                        p["esp_standoff"] + p["pcb_t"] + p["esp_peg_h"], p["esp_peg_d"]))
     # USB-C opening, sized for the cable overmould
@@ -244,7 +246,9 @@ def run(_context: str):
         add(b, box(tx0, j["yc"] - 10.2, pcb_top_rj, tx0 + 8, j["yc"] + 10.2, pcb_top_rj + 10))
         refs[name] = b
     r = box(rl["x0"], rl["y0"], p["rl_ledge"], rl["x1"], rl["y1"], p["rl_ledge"] + p["pcb_t"])
-    add(r, box(rl["x0"] + 12, rl["y0"] + 6, p["rl_ledge"] + p["pcb_t"], rl["x0"] + 31, rl["y0"] + 21.5, p["rl_ledge"] + p["rl_H"] - 2))
+    rly = (rl["y0"] + rl["y1"]) / 2
+    rbw = min(15.5, p["rl_W"] - 1.0) / 2                 # blue relay body, ~19 x 15.5 mm
+    add(r, box(rl["x0"] + 12, rly - rbw, p["rl_ledge"] + p["pcb_t"], rl["x0"] + 31, rly + rbw, p["rl_ledge"] + p["rl_H"] - 2))
     refs["Relay"] = r
     refs["Level shifter"] = box(ls["x0"], ls["y0"], 0, ls["x1"], ls["y1"], 3)
 
@@ -263,7 +267,15 @@ def run(_context: str):
         bf.finishEdit()
         return occ, comp
 
+    # test plate: floor + internal features only (no walls, tabs, labels or corner bosses)
+    tp = tb.copy(base)
+    tb.booleanOperation(tp, box(0, 0, -fl, L, W, H), adsk.fusion.BooleanTypes.IntersectionBooleanType)
+    for (x, y) in bosses:
+        sub(tp, zcyl(x, y, 0, H + 1, p["boss_d"] + 0.4))
+
     base_occ, base_comp = make_comp("Base", [("Base", base)])
+    tp_occ, _ = make_comp("Test plate", [("Test plate", tp)])
+    tp_occ.isLightBulbOn = False
     make_comp("Lid", [("Lid", lid)])
     ref_occ, ref_comp = make_comp("Reference parts", list(refs.items()))
     for i in range(ref_comp.bRepBodies.count):
