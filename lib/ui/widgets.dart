@@ -167,6 +167,7 @@ class HoldButton extends StatelessWidget {
     required this.enabled,
     required this.onDown,
     required this.onUp,
+    required this.onCancel,
   });
 
   final IconData icon;
@@ -174,7 +175,11 @@ class HoldButton extends StatelessWidget {
   final bool active;
   final bool enabled;
   final VoidCallback onDown;
+  /// Finger lifted normally.
   final VoidCallback onUp;
+
+  /// Pointer cancelled (e.g. the system took the gesture): must stop the desk.
+  final VoidCallback onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -196,7 +201,7 @@ class HoldButton extends StatelessWidget {
       child: Listener(
         onPointerDown: enabled ? (_) => onDown() : null,
         onPointerUp: enabled ? (_) => onUp() : null,
-        onPointerCancel: enabled ? (_) => onUp() : null,
+        onPointerCancel: enabled ? (_) => onCancel() : null,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
           height: 64,

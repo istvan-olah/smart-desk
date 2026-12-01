@@ -280,7 +280,22 @@ class DeskController extends ChangeNotifier with WidgetsBindingObserver {
 
   // ---- hold-to-move (README §6.5) ----
 
-  void startHold(DeskKey key) {
+  /// First press of a hold. A quick tap sends only this press and does not cancel it,
+  /// so a tap is a defined nudge (~2 cm on the real desk incl. run-on).
+  static const holdFirstPressMs = 600;
+
+  /// While held: each renewal holds the button this long. If the app or WiFi dies,
+  /// the desk stops by itself within this time.
+  static const holdPressMs = 800;
+  static const holdInterval = Duration(milliseconds: 200);
+
+  /// Releasing within this window counts as a tap (no renewals are sent before it ends).
+  static const tapWindow = Duration(milliseconds: 300);
+
+  DateTime? _holdStartedAt;
+  bool _holdMaybeDark = false;
+
+  Future<void> startHold(DeskKey key) async {
     assert(key == DeskKey.up || key == DeskKey.down);
     if (_holdKey == key) return;
     _stopHoldTimer();
@@ -289,20 +304,30 @@ class DeskController extends ChangeNotifier with WidgetsBindingObserver {
     _pendingPreset = null;
     _target = null;
     _holdKey = key;
+    _holdStartedAt = DateTime.now();
+    _holdTicks = 0;
     _notify();
-    _holdTick();
-    _holdTimer = Timer.periodic(const Duration(milliseconds: 300), (_) => _holdTick());
+    // displayOn may be stale (no idle polling); a dark display swallows the first press.
+    _holdMaybeDark = !(_state?.displayOn ?? false) ||
+        _stateAt == null ||
+        DateTime.now().difference(_stateAt!) > const Duration(seconds: 8);
+    _holdTick(ms: holdFirstPressMs);
+    _holdTimer = Timer(tapWindow, () {
+      if (_holdKey != key) return;
+      _holdTick();
+      _holdTimer = Timer.periodic(holdInterval, (_) => _holdTick());
+    });
   }
 
-  Future<void> _holdTick() async {
+  Future<void> _holdTick({int ms = holdPressMs}) async {
     final key = _holdKey;
     final api = _api;
     if (key == null || api == null || _holdInFlight) return; // skip a tick if busy
     _holdInFlight = true;
     try {
-      await api.press(key, ms: 450);
-      // keep the height display live while holding, without starving the presses
-      if (_holdKey != null && ++_holdTicks % 3 == 0) _applyState(await api.getState());
+      await api.press(key, ms: ms);
+      // keep the height display live (~1/s) without starving the presses
+      if (_holdKey != null && ++_holdTicks % 5 == 0) _applyState(await api.getState());
     } on DeskConflict catch (e) {
       _stopHoldTimer();
       _say(_friendlyConflict(e.message), warning: true);
@@ -328,7 +353,25 @@ class DeskController extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
-  /// Finger lifted / left the button / app paused.
+  /// Finger lifted from an Up/Down button. A quick tap lets its single press run out
+  /// (a nudge); a longer hold cancels immediately.
+  Future<void> releaseHold() async {
+    final key = _holdKey;
+    final started = _holdStartedAt;
+    if (key == null || started == null) return;
+    if (DateTime.now().difference(started) >= tapWindow) return stopHold();
+    final maybeDark = _holdMaybeDark;
+    _stopHoldTimer();
+    if (maybeDark) {
+      // The first press may only have woken the display: repeat it once (README §5.3).
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (_holdKey != null) return; // a new hold started meanwhile
+      await _act((api) => api.press(key, ms: holdFirstPressMs));
+    }
+    _follow();
+  }
+
+  /// Finger slid off / pointer cancelled / app paused: always stop immediately.
   Future<void> stopHold() async {
     if (_holdKey == null) return;
     _stopHoldTimer();
