@@ -8,9 +8,13 @@ import 'package:multicast_dns/multicast_dns.dart';
 import 'http_desk_api.dart';
 
 /// Finds the desk on the network (README §2):
-/// last working address → `desk.local` → mDNS `_http._tcp` instance `desk` → manual entry.
+/// last working address → `desk.local` → last known IP → mDNS `_http._tcp` instance `desk` → manual entry.
 class DeskDiscovery {
   static const _multicast = MethodChannel('smart_desk/multicast');
+
+  /// Last known DHCP address of the real desk (README §2). Only a fallback: it can change,
+  /// so desk.local and mDNS are tried too, and the address can be entered in Settings.
+  static const knownDeskIp = '192.168.100.189';
 
   /// Mock server via `adb reverse tcp:8080 tcp:8080` (fast; the mock sets this up itself).
   static const reverseMock = '127.0.0.1:8080';
@@ -34,6 +38,7 @@ class DeskDiscovery {
       if (kDebugMode && lastKnown == HttpDeskApi.normalizeBaseUrl(emulatorMock)) reverseMock,
       ?lastKnown,
       'desk.local',
+      knownDeskIp,
       if (kDebugMode) reverseMock,
       if (kDebugMode) emulatorMock,
     ];
@@ -47,7 +52,8 @@ class DeskDiscovery {
   }
 
   /// One quick `GET /api/state` without retries.
-  static Future<bool> probe(String baseUrl, {Duration timeout = const Duration(seconds: 2)}) async {
+  /// 3 s like every request (README §3): resolving desk.local alone can take ~2.5 s.
+  static Future<bool> probe(String baseUrl, {Duration timeout = const Duration(seconds: 3)}) async {
     final api = HttpDeskApi(baseUrl, timeout: timeout, attempts: 1);
     try {
       await api.getState();
