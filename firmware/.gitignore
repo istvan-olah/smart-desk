@@ -1,0 +1,5 @@
+﻿# credentials - copy table_wireless/secrets.example.h to secrets.h
+table_wireless/secrets.h
+build/
+*.bin
+*.log

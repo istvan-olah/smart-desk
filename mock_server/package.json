@@ -1,0 +1,11 @@
+{
+  "name": "smart-desk-mock",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Simulated ESP32 desk bridge (docs/README.md) for app development",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node smoke_test.js"
+  }
+}

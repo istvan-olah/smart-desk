@@ -1,0 +1,85 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk</title>
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--fg:#1d1d1b;--mut:#6b6b66;--acc:#2f6fdf;--bd:#deded9}
+@media(prefers-color-scheme:dark){:root{--bg:#161615;--card:#22221f;--fg:#ededea;--mut:#9a9a94;--acc:#6b9cff;--bd:#3a3a36}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:520px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin-bottom:12px}
+#h{font-size:56px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.mut{color:var(--mut);font-size:14px;text-align:center;min-height:1.2em}
+.row{display:flex;gap:8px}
+.row+.row{margin-top:8px}
+button{flex:1;padding:14px 0;font-size:18px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);touch-action:none}
+button.p{background:var(--acc);color:#fff;border:none}
+button.x{flex:0;padding:6px 10px;font-size:14px}
+.ent{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--bd)}
+.days{display:flex;gap:2px}
+.days label{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--mut)}
+input[type=time],select{font-size:16px;padding:4px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:6px}
+h2{font-size:16px;margin:0 0 8px}
+</style></head><body><main>
+<div class="card">
+<div id="h">--</div><div class="mut" id="st"></div>
+<div class="row" style="margin-top:12px"><button class="p" onclick="press('p1')">1</button><button class="p" onclick="press('p2')">2</button><button class="p" onclick="press('p3')">3</button><button class="p" onclick="press('p4')">4</button></div>
+<div class="row"><button id="up">&#9650; Up</button><button id="dn">&#9660; Down</button></div>
+<div class="row"><input id="tg" type="number" inputmode="decimal" step="0.1" min="50" max="130" placeholder="cm" style="flex:1;min-width:0;font-size:18px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg)"><button class="p" onclick="goTo()">Go</button></div>
+</div>
+<div class="card">
+<h2>Schedule</h2>
+<label><input type="checkbox" id="en"> Enabled</label>
+<div id="tb"></div>
+<div class="row" style="margin-top:12px"><button onclick="addRow()">+ Add</button><button class="p" onclick="save()">Save</button></div>
+<div class="mut" id="msg"></div>
+</div>
+</main><script>
+const $=id=>document.getElementById(id), DAYS=['M','T','W','T','F','S','S'];
+async function api(p,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),3000);
+ try{const r=await fetch(p,body!=null?{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','X-Desk':'1'},body,signal:c.signal}:{signal:c.signal,cache:'no-store'});return await r.json()}
+ finally{clearTimeout(t)}}
+async function get(p){let e;for(let i=0;i<3;i++){try{return await api(p)}catch(x){e=x}}throw e}
+function msg(t){$('msg').textContent=t||''}
+
+// Height: fetched on open / when the tab comes back, and followed after a button press.
+async function refresh(){try{const s=await get('/api/state');
+ const err=s.displayOn&&s.display&&isNaN(parseFloat(s.display));   // e.g. an error code on the desk display
+ $('h').textContent=err?s.display:(s.height!=null?s.height.toFixed(1):'--');
+ s.busy=s.moving||(s.goto||'').startsWith('moving');
+ $('st').textContent=s.goto&&(s.busy||goShown)?s.goto:(s.moving?'moving…':(!s.bridge?'read only':(s.next?'next: '+s.next:'')));
+ return s}catch(e){$('st').textContent='offline'}}
+let goShown=false;   // show the go-to result once after a move
+async function goTo(){const v=$('tg').value;if(!v)return;
+ try{const r=await api('/api/goto','height='+encodeURIComponent(v));if(!r.ok){msg(r.error);return}msg('');goShown=true}catch(e){msg('no connection')}
+ track()}
+let follow=null;
+function track(){clearTimeout(follow);let still=0,n=0;
+ const step=async()=>{const s=await refresh();n++;still=(s&&!s.busy)?still+1:0;
+  if(still<3&&n<100)follow=setTimeout(step,1000);else goShown=false};
+ follow=setTimeout(step,800)}
+async function press(k,ms){goShown=false;try{const r=await api('/api/press','key='+k+'&ms='+(ms||300));if(!r.ok)msg(r.error)}catch(e){msg('no connection')}track()}
+function hold(id,k){const b=$(id);let t=null,busy=false;
+ const go=()=>{if(!busy){busy=true;api('/api/press','key='+k+'&ms=450').catch(()=>{}).finally(()=>busy=false)}t=setTimeout(go,300)};
+ const stop=()=>{if(t){clearTimeout(t);t=null;api('/api/cancel','').catch(()=>{});track()}};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(t);go()});
+ ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop))}
+hold('up','up');hold('dn','down');
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+
+// Schedule
+function addRow(e){e=e||{en:1,t:'10:00',days:31,key:'p2'};const d=document.createElement('div');d.className='ent';
+ d.innerHTML='<input type="checkbox" class="e" '+(e.en?'checked':'')+'><input type="time" class="t" value="'+e.t+'">'+
+ '<span class="days">'+DAYS.map((n,i)=>'<label>'+n+'<input type="checkbox" class="d" '+((e.days>>i)&1?'checked':'')+'></label>').join('')+'</span>'+
+ '<select class="k">'+[1,2,3,4].map(n=>'<option value="p'+n+'" '+(e.key=='p'+n?'selected':'')+'>Preset '+n+'</option>').join('')+'</select>'+
+ '<button class="x" onclick="this.parentNode.remove()">&#10005;</button>';
+ $('tb').appendChild(d)}
+async function load(){const s=await get('/api/schedule');$('en').checked=s.enabled;$('tb').innerHTML='';s.entries.forEach(addRow)}
+async function save(){const rows=[...document.querySelectorAll('#tb .ent')].map(r=>{let m=0;
+ r.querySelectorAll('.d').forEach((c,i)=>{if(c.checked)m|=1<<i});
+ return (r.querySelector('.e').checked?1:0)+','+r.querySelector('.t').value+','+m+','+r.querySelector('.k').value});
+ try{const r=await api('/api/schedule','enabled='+($('en').checked?1:0)+'&entries='+encodeURIComponent(rows.join(';')));
+  msg(r.ok?'Saved':'Error: '+r.error);if(r.ok)load()}catch(e){msg('no connection - not saved')}}
+
+(async()=>{await refresh();try{await load()}catch(e){msg('could not load schedule - reload the page')}})();
+</script></body></html>
