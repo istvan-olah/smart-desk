@@ -10,6 +10,7 @@ Changes on 2026-12-03, at the user's request:
 - RJ45 boards now sit in a wrap-around frame, with full-width seat ledges under both short ends and rectangular screw posts. This replaces the round posts and the ribs.
 - Zip-tie anchors removed.
 - Level shifter brackets raised to 5 mm.
+- Later the same day: the box was made 3 mm taller (inner height 26 mm, outer 31 mm), and the lid-screw holes were deepened to 23 mm. They keep their Ø 4.0 mm diameter.
 
 ## Read this first
 - **`DESIGN_BRIEF.md` is the requirements document.** It's the original README from the Fusion work folder. Section 7 is the table of measurements, and its "User's value" column holds what the user actually measured. Below that table is a list of the user's decisions. Update that table whenever new measurements come in.
@@ -32,7 +33,7 @@ Changes on 2026-12-03, at the user's request:
 - **The user is using PLA only.** They explicitly said not to plan for ABS or any other material.
 
 ## What the case is
-It's a box that hangs **upside-down under the desktop**: the base floor is screwed to the desk and the lid faces down. Outer size is **119 × 74.5 × 28 mm**. The inner cavity is 114 × 69.5 × 23 mm, with 2.5 mm walls, floor and lid.
+It's a box that hangs **upside-down under the desktop**: the base floor is screwed to the desk and the lid faces down. Outer size is **119 × 74.5 × 31 mm**. The inner cavity is 114 × 69.5 × 26 mm (raised from 23 mm on 2026-12-03), with 2.5 mm walls, floor and lid.
 
 Coordinates in the script: X runs along the box, with X=0 at the inner face of the **KEYPAD** end wall and X=L at the inner face of the **DESK BOX** end wall. Y runs across the box. Z=0 is the inner floor.
 
@@ -50,7 +51,12 @@ Coordinates in the script: X runs along the box, with X=0 at the inner face of t
 **The relay was deliberately moved next to J2 (keypad end), away from J1 where the brief suggests it.** At J1 it would sit beside the ESP32's antenna and break the 15 mm keep-out rule. It now sits 15.9 mm from the antenna, and the J2 terminals are 29.6 mm away. The user approved this layout.
 
 Features in the **Base**:
-- **Lid fixing:** four corner bosses, Ø 7.6 mm, with Ø 4.0 × 6 mm holes for M3 heat-set inserts.
+- **Lid fixing:** four corner bosses, Ø 7.6 mm.
+  - Each has a **Ø 4.0 mm hole, 23 mm deep**: it runs from the top of the wall to 3 mm above the inner floor (`insert_depth` = H − 3).
+  - The lid screws are **M4 × 24 mm**. A printed Ø 4.0 hole comes out slightly undersize, so the M4 threads itself in.
+  - The user tested this fit and chose to **keep the diameter at 4.0** rather than a Ø 3.4 pilot.
+  - Length check: 24 − 2.5 mm of lid = 21.5 mm into the 23 mm hole, which leaves 1.5 mm spare.
+  - Until 2026-12-03 these were 6 mm-deep pockets for heat-set inserts.
 - **RJ45 boards (J1, J2):**
   - Each board sits in a **wrap-around frame**, 1.2 mm walls with 0.2 mm clearance, like the relay's:
     - The two side walls are 7 mm tall and run from the end wall to behind the board. The PCB top is at 5.6 mm.
@@ -79,7 +85,7 @@ Features in the **Base**:
 - **Mounting tabs:** two of them, flush with the floor, staggered on the long sides at X=79 and X=35. Each has a Ø 4.5 mm hole with a Ø 9 mm countersink for wood screws.
 - **Labels:** "KEYPAD", "DESK BOX" and "5V USB" are engraved 0.6 mm deep. They're rotated so they read correctly **when installed upside-down**, which means they look upside-down in the model.
 
-The **Lid** is a plate with a 2 mm locating lip, notched around the bosses, and Ø 3.4 mm screw holes.
+The **Lid** is a plate with a 2 mm locating lip, notched around the bosses, and Ø 4.4 mm screw holes (M4 clearance; Ø 3.4 for M3 until 2026-12-03). Overall it's 4.5 mm: the 2.5 mm plate plus the lip. At the screw holes it's just the 2.5 mm plate.
 
 **Reference parts** are see-through stand-ins for the boards. They're only for visual and interference checks, never for printing. An interference check on the current model shows **0 collisions**.
 
@@ -99,12 +105,12 @@ Measured by the user, or taken from the product listing:
 - RJ45 standoff: 4 mm, assuming the through-hole pins under the board are no more than about 3 mm long.
 - ESP32 USB-C height: `usb_above_pcb` 1.6 mm, the typical value.
 - Relay pins: assumed to stick out less than 2.5 mm below its PCB and to keep clear of the corners (`rl_ledge`).
-- Fasteners: M2.5 for the ESP32, M3 self-tapping screws for the RJ45 boards, M3 heat-set inserts with a 4.0 mm hole. The user hasn't confirmed which screws and inserts they have.
+- Fasteners: M2.5 for the ESP32, M3 self-tapping screws for the RJ45 boards, lid: M4 × 24 mm screws, threading into Ø 4.0 mm × 23 mm holes.
 - Desk mounting spot: not yet asked whether there's metal nearby or any size limit there.
 
 ## User decisions
 - Wiring: soldered everywhere, no dupont jumpers, so the case needs no extra headroom.
-- Lid: 4 × M3 screws into heat-set inserts.
+- Lid: 4 × M4 × 24 mm screws into Ø 4.0 mm × 23 mm corner holes (decided 2026-12-03).
 - Mounting: 2 tabs on the long sides, for wood screws.
 - Extras: engraved labels only. They didn't want an LED window, a BOOT/RST pinhole or strain-relief slots.
 - Printer: Ender 3 Pro, PLA.
@@ -121,7 +127,7 @@ Measured by the user, or taken from the product listing:
 
 `lid.stl` was exported in print orientation. The script did this in four steps:
 1. Add a temporary occurrence of the `Lid` component, rotated 180° about X.
-2. Translate it up by the lid's top Z (25.5 mm), so the flat face lands on Z=0.
+2. Translate it up by the lid's top Z (28.5 mm since 2026-12-03), so the flat face lands on Z=0.
 3. Export that occurrence's body proxy.
 4. Delete the temporary occurrence.
 
@@ -139,7 +145,8 @@ Printer: Ender 3 Pro, PLA. The parts fit its 220 × 220 mm bed easily.
 - Base: floor down, no supports; only the openings bridge.
 - Lid: `lid.stl` is already oriented flat side down. It needs no supports.
   - The lip sits 0.3 mm inside the walls and is notched around the 4 corner bosses.
-  - The screw holes are Ø 3.4 mm clearance holes for M3 screws (about 10 mm long into the 6 mm inserts). They aren't countersunk, so the screw heads stand proud of the lid.
+  - The screw holes are Ø 4.4 mm clearance holes for the M4 × 24 mm lid screws, which go into the 23 mm-deep Ø 4.0 mm corner holes.
+  - They aren't countersunk, so the screw heads stand proud of the lid. An M4 pan head (about Ø 8 mm) may overhang the lid's rounded corners slightly.
 - Suggested settings, which the user hasn't stated: 0.2 mm layers, 3 perimeters (the walls are 2.5 mm), 20–30 % infill.
 - Clearances: 0.3 mm per side on openings and 0.2 mm around boards (`clr`, `pcb_clr`). These haven't been tuned on the user's printer. The test print is meant to validate them.
 
@@ -154,7 +161,7 @@ Printer: Ender 3 Pro, PLA. The parts fit its 220 × 220 mm bed easily.
    - the hole position and diameter
    - the total height and the terminal block's height
 
-   Update `jack_w`, `jack_h`, `rj_hole_x`, `rj_standoff` and the table in `DESIGN_BRIEF.md`. Check that the jack top plus clearance still fits under the lid (inner height `H` = 23).
+   Update `jack_w`, `jack_h`, `rj_hole_x`, `rj_standoff` and the table in `DESIGN_BRIEF.md`. Check that the jack top plus clearance still fits under the lid (inner height `H` = 26).
 3. Optionally, print the two end walls as their own test piece to check the jack and USB-C openings. This was offered to the user but not made yet.
 4. Ask about the desk mounting spot: is there metal nearby, and is there a size limit? Also confirm the screw and insert sizes the user has.
 5. ~~Export `lid.stl`~~ Done 2026-12-01. Re-export `base.stl`, `lid.stl` and `test_plate.stl` after any change to the geometry.

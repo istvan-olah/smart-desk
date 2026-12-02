@@ -13,14 +13,16 @@ import adsk.core, adsk.fusion
 
 P = dict(
     # --- shell ---
-    L=114.0, W=69.5, H=23.0,          # inner cavity
+    L=114.0, W=69.5, H=26.0,          # inner cavity (H raised 23 -> 26 on 2026-12-03)
     wall=2.5, floor=2.5, lid_t=2.5,
     corner_r=3.0,                     # outer vertical edge radius
     clr=0.3,                          # clearance per side on openings
     pcb_clr=0.2,                      # clearance around boards
     edge_gap=5.5,                     # board distance from the long walls (clears the corner bosses)
-    # --- lid screws: M3 heat-set inserts in corner bosses ---
-    boss_off=1.5, boss_d=7.6, insert_d=4.0, insert_depth=6.0, lid_screw_d=3.4,
+    # --- lid screws: M4 x 24 mm. Ø4.0 holes in the corner bosses (printed slightly undersize,
+    #     the M4 threads itself in; the user tested the fit), running down to 3 mm above the
+    #     inner floor (depth = H - 3). Lid holes Ø4.4 = M4 clearance ---
+    boss_off=1.5, boss_d=7.6, insert_d=4.0, insert_depth=23.0, lid_screw_d=4.4,
     lip_h=2.0, lip_w=1.5, lip_clr=0.3,
     # --- RJ45 breakout (eMAG EMRO-EMA3-I500755474) ---
     rj_L=33.0, rj_W=24.49, pcb_t=1.6,
