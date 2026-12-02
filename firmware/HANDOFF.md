@@ -21,39 +21,47 @@ Features, all **working and tested on the real desk**:
   - "M" save-preset guard.
   - WiFi self-recovery.
 
-## 2. Hardware (as built, on a breadboard; the case is being designed)
+## 2. Hardware (as built and verified in the printed case, 2026-12-03)
 
 ```
-keypad ─RJ45─► [breakout] ── level shifter (BSS138 4ch) ── ESP32-WROOM-32D dev board (USB-C power)
+keypad ─RJ45─► [J2 breakout] ── level shifter (BSS138 4ch) ── ESP32-WROOM-32D dev board (USB-C power)
                     │                 │
-                    └── relay (5V, low-trigger) ──► [breakout] ─RJ45─► control box
+                    └── relay (5V, low-trigger) ──► [J1 breakout] ─RJ45─► control box
 ```
 
-RJ45 pin map (T568B colours):
+The full wiring diagram is **`firmware/wiring/desk_bridge_wiring.pdf` (rev B)**. Source: `wiring.html`, which prints to PDF with headless Edge.
 
-| Wire | Pin | Function |
-|---|---|---|
-| green | 6 | +5 V from the box (can't power the ESP32: it sags to 4.2 V) |
-| blue / blue-white | 4 / 5 | GND |
-| orange | 2 | keypad → box data (**split**: the keypad side goes to the ESP32, the box side to the relay) |
-| orange-white | 1 | box → keypad data (display); the ESP32 only listens |
-| brown-white | 7 | weak pull-up input on the box, unused |
-| brown | 8 | steady 5 V, unused |
-| green-white | 3 | unused |
+**RJ45 terminals: use the numbers PRINTED on the breakout boards.** These were verified on the desk: with only the box on J1 and the black probe on 4, terminal 3 ≈ 5 V, 6 ≈ 0 V, 1 ≈ 5 V, and 8 ≈ 4.5 V (data). An earlier version of this table used a mirrored T568B numbering (1↔8, 2↔7, …); that was wrong and caused the first assembly to fail.
 
-Connections:
+The desk's own cable colours don't follow any standard, so wire by number only.
+
+| Terminal | Keypad cable wire | Function | Wiring |
+|---|---|---|---|
+| 1 | yellow | +5 V supply for the keypad | J2·1 ↔ J1·1 |
+| 2 | — | box input with weak pull-up, unused | not connected |
+| 3 | — | +5 V from the box (can't power the ESP32: it sags to 4.2 V) | **J1·3 → level shifter HV only** |
+| 4 | red | GND | J2·4 ↔ J1·4, + level shifter GND |
+| 5 | white | GND | J2·5 ↔ J1·5 |
+| 6 | — | 0 V, unused | not connected |
+| 7 | brown | button data keypad → box (**split by the relay**) | J2·7 → HV2 + relay NC · J1·7 → relay COM |
+| 8 | green | display data box → keypad | J2·8 ↔ J1·8, + HV3 |
+
+The keypad cable only has wires on 1, 4, 5, 7 and 8. In the case, J2 is turned 180° relative to J1, so its terminal numbers run the other way.
+
+Level shifter:
 
 | Shifter channel | HV side | LV side |
 |---|---|---|
-| power | HV = desk 5V | LV = ESP32 3V3 |
+| power | HV = J1·3 (desk 5 V) | LV = ESP32 3V3 |
+| GND | J1/J2·4 | ESP32 GND |
 | 1 | relay NO | GPIO 17 (TX to box) |
-| 2 | keypad-side orange | GPIO 26 (RX from keypad) |
-| 3 | orange-white | GPIO 27 (RX from box) |
+| 2 | J2·7 (keypad side) | GPIO 26 (RX from keypad) |
+| 3 | terminal 8 | GPIO 27 (RX from box) |
 | 4 | relay IN | GPIO 4 |
 
 Channel 4 is needed because a 3.3 V pin can't switch the 5 V relay module off.
 
-- Relay COM = box-side orange, NC = keypad-side orange.
+- **Relay COM = J1·7 (box side), NC = J2·7 (keypad side), NO = HV1.** A mix-up here (terminal 7 on NC with COM elsewhere) makes the box go silent once the relay switches on, and the keypad blinks "888".
 - Relay VCC = ESP32 VIN (USB 5 V).
 - The ESP32 is powered **only from USB**.
 

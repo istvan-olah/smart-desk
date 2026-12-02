@@ -45,7 +45,7 @@ td.sw { width: 16mm; }
 <!-- ======================= PAGE 2: legend + connection list ======================= -->
 <div class="page p2">
   <h1>Desk bridge: legend and connection list</h1>
-  <div class="sub">QMOBILI MOTION standing desk, control box SHD03-3 · ESP32-WROOM-32D bridge · wiring as built and tested, 2026-12-02</div>
+  <div class="sub">QMOBILI MOTION standing desk, control box SHD03-3 · ESP32-WROOM-32D bridge · rev B (corrected RJ45 numbering), 2026-12-03</div>
   <div class="cols">
     <div>
       <h2>Connections</h2>
@@ -55,18 +55,19 @@ td.sw { width: 16mm; }
       <h2>Wire colours</h2>
       <table id="legend"><tr><th>Wire</th><th>Meaning</th></tr></table>
 
-      <h2>RJ45 pinout (T568B colours, desk cable)</h2>
+      <h2>RJ45 terminals (numbers as printed on the breakout boards)</h2>
       <table>
-        <tr><th>Pin</th><th>Colour</th><th>Function on this desk</th></tr>
-        <tr><td>1</td><td>orange-white</td><td>Data box → keypad (display), 9600 8N1</td></tr>
-        <tr><td>2</td><td>orange</td><td>Data keypad → box (buttons): <b>split by the relay</b></td></tr>
-        <tr><td>3</td><td>green-white</td><td>not used, passed through</td></tr>
-        <tr><td>4</td><td>blue</td><td>GND</td></tr>
-        <tr><td>5</td><td>blue-white</td><td>GND</td></tr>
-        <tr><td>6</td><td>green</td><td>+5 V from the box (keypad supply). <b>Never</b> to the ESP32</td></tr>
-        <tr><td>7</td><td>brown-white</td><td>box input with weak pull-up, not used, passed through</td></tr>
-        <tr><td>8</td><td>brown</td><td>steady 5 V, not used, passed through</td></tr>
+        <tr><th>Terminal</th><th>Keypad cable wire</th><th>Function on this desk</th></tr>
+        <tr><td>1</td><td>yellow</td><td>+5 V supply for the keypad</td></tr>
+        <tr><td>2</td><td>(empty)</td><td>box input with weak pull-up: <b>not connected</b></td></tr>
+        <tr><td>3</td><td>(empty)</td><td>+5 V from the box: <b>J1·3 → level shifter HV</b> only (J2·3 empty). <b>Never</b> to the ESP32</td></tr>
+        <tr><td>4</td><td>red</td><td>GND</td></tr>
+        <tr><td>5</td><td>white</td><td>GND</td></tr>
+        <tr><td>6</td><td>(empty)</td><td>0 V: <b>not connected</b></td></tr>
+        <tr><td>7</td><td>brown</td><td>Data keypad → box (buttons), 9600 8N1: <b>split by the relay</b></td></tr>
+        <tr><td>8</td><td>green</td><td>Data box → keypad (display), 9600 8N1</td></tr>
       </table>
+      <div class="note" style="margin-top:1.5mm;color:#c62828"><b>Rev B, 2026-12-03:</b> rev A numbered the RJ45 pins mirrored (1↔8, 2↔7, 3↔6, 4↔5) and used network-cable colours. The desk's cable colours don't follow T568B, so wire by <b>terminal number</b> only. Verified on the desk: with only the box on J1 and the black probe on 4, terminal 3 ≈ 5 V, 6 ≈ 0 V, 1 ≈ 5 V, 8 ≈ 4.5 V (data).</div>
 
       <h2>Symbols</h2>
       <table id="symbols"><tr><th>Symbol</th><th>Meaning</th></tr></table>
@@ -88,14 +89,14 @@ td.sw { width: 16mm; }
         Fusion 360 render of the printed base (stand-in boxes, not real board models). KEYPAD end left, DESK BOX end right, back row at the top.<br>
         <b>Navy</b> = ESP32 (USB-C at the right wall, antenna end towards the middle) ·
         <b>blue</b> = relay module (screw terminals facing right) ·
-        <b>green</b> = J2 RJ45, keypad · <b>orange</b> = J1 RJ45, desk box ·
-        <b>purple</b> = level shifter between the two zip-tie anchors ·
-        <b>beige</b> = printed base: round corner bosses take the lid's M3 inserts, and the tabs top and bottom are the desk-mount screw tabs.
+        <b>green</b> = J2 RJ45, keypad · <b>orange</b> = J1 RJ45, desk box (each in a wrap-around frame with 4 mm seat ledges under both ends and 2 rectangular screw posts) ·
+        <b>purple</b> = level shifter in 5 mm corner brackets ·
+        <b>beige</b> = printed base: round corner bosses take the lid's M3 inserts, and the tabs top and bottom are the desk-mount screw tabs. The ESP32 is screwed down at all 4 corners (M2.5).
       </div>
       <svg id="place" viewBox="0 0 240 120" style="width:100%;margin-top:2mm"></svg>
       <h2>How the bypass relay works</h2>
       <ul class="note">
-        <li><b>ESP32 off / rebooting / updating / crashed:</b> the relay is released, so <b>COM–NC</b> connects the keypad's orange wire straight to the box. The desk works like a normal desk.</li>
+        <li><b>ESP32 off / rebooting / updating / crashed:</b> the relay is released, so <b>COM–NC</b> connects the keypad's button-data line (terminal 7) straight to the box. The desk works like a normal desk.</li>
         <li><b>ESP32 running (bridge mode):</b> the relay is energised, so <b>COM–NO</b> connects the box to the ESP32's TX (GPIO17 → LV1/HV1). The ESP32 forwards every keypad packet and adds its own presses.</li>
         <li>The ESP32 always listens on both data lines (GPIO26 keypad, GPIO27 display) through the level shifter.</li>
       </ul>
@@ -114,11 +115,13 @@ td.sw { width: 16mm; }
 
       <h2>Before powering up</h2>
       <ol class="note">
-        <li>Continuity J1 ↔ J2 for pins 1, 3, 4, 5, 6, 7, 8.</li>
-        <li>With nothing powered: J2 pin 2 ↔ J1 pin 2 <b>connected</b> (relay COM–NC). J1 pin 2 ↔ HV1 <b>open</b>.</li>
-        <li><b>No</b> connection between J1/J2 pin 6 (desk +5 V) and ESP32 VIN or 3V3.</li>
-        <li>LV ↔ 3V3, LV-side GND ↔ ESP32 GND, relay VCC ↔ VIN.</li>
-        <li>Power the ESP32 from USB only. The relay clicks on within a few seconds once the bridge is running.</li>
+        <li>Nothing plugged in: <b>no</b> continuity between terminal 4 (GND) and terminals 1 or 3 (+5 V). That rules out a short.</li>
+        <li>Continuity J1 ↔ J2 for terminals 1, 4, 5, 8. Terminals 2 and 6 and J2·3 are not wired.</li>
+        <li>With nothing powered: J2·7 ↔ J1·7 <b>connected</b> (relay COM–NC). J1·7 ↔ HV1 <b>open</b>.</li>
+        <li><b>No</b> connection between terminals 1/3 (desk +5 V) and ESP32 VIN or 3V3.</li>
+        <li>Only the box on J1, black probe on terminal 4: terminal 3 ≈ 5 V, 6 ≈ 0 V, 1 ≈ 5 V, 8 ≈ 4.5 V.</li>
+        <li>Plug in the keypad, <b>still without the ESP32</b>: it must work normally (relay released = bypass).</li>
+        <li>Only then power the ESP32, from USB only. The relay clicks on within a few seconds once the bridge is running.</li>
       </ol>
       <h2>After assembly (firmware checks)</h2>
       <ol class="note">
@@ -127,7 +130,7 @@ td.sw { width: 16mm; }
         <li>One go-to-height from the app or web page lands exactly.</li>
         <li>One wireless update (keypad stays usable during it).</li>
       </ol>
-      <div class="warn"><b>Do not</b> power the ESP32 from the desk's +5 V (pin 6, green). It drops to 4.2 V under the ESP32's load and the keypad fails. The level shifter's <b>HV</b> pin is the only thing allowed on it.</div>
+      <div class="warn"><b>Do not</b> power the ESP32 from the desk's +5 V (terminals 1 and 3). It drops to 4.2 V under the ESP32's load and the keypad fails. The level shifter's <b>HV</b> pin (from terminal 3) is the only thing allowed on it.</div>
     </div>
   </div>
 </div>
@@ -148,22 +151,20 @@ const txt = (g, x, y, s, size, opts = {}) => el(g, 'text', Object.assign({ x, y,
   'font-family': 'Segoe UI, Arial, sans-serif', fill: '#1d1d1b' }, opts), s);
 
 // ---------- wire colours ----------
+// Desk-side wires are coloured by FUNCTION (the desk's own cable colours don't follow any standard).
 const C = {
-  orW: { base: '#fbfbfb', stripe: '#f57c00', name: 'orange-white' },
-  or:  { base: '#f57c00', name: 'orange' },
-  gnW: { base: '#fbfbfb', stripe: '#2e9e44', name: 'green-white' },
-  gn:  { base: '#2e9e44', name: 'green' },
-  blW: { base: '#fbfbfb', stripe: '#1e63d6', name: 'blue-white' },
-  bl:  { base: '#1e63d6', name: 'blue' },
-  brW: { base: '#fbfbfb', stripe: '#7a4a24', name: 'brown-white' },
-  br:  { base: '#7a4a24', name: 'brown' },
-  yel: { base: '#f4c20d', name: 'yellow' },
-  gry: { base: '#9aa0a6', name: 'grey' },
-  vio: { base: '#8e44ad', name: 'violet' },
-  cya: { base: '#00acc1', name: 'cyan' },
-  pnk: { base: '#e91e63', name: 'pink' },
-  red: { base: '#d32f2f', name: 'red' },
-  blk: { base: '#2b2b2b', name: 'black' },
+  d5v:  { base: '#e53935', name: 'desk +5 V' },
+  gnd:  { base: '#2b2b2b', name: 'GND' },
+  btn:  { base: '#f57c00', name: 'button data' },
+  disp: { base: '#2e9e44', name: 'display data' },
+  unu:  { base: '#d5d8db', name: 'unused' },
+  yel:  { base: '#f4c20d', name: 'yellow' },
+  gry:  { base: '#5f7d8c', name: 'slate' },
+  vio:  { base: '#8e44ad', name: 'violet' },
+  cya:  { base: '#00acc1', name: 'cyan' },
+  pnk:  { base: '#e91e63', name: 'pink' },
+  red:  { base: '#8b1a1a', stripe: '#ffcdd2', name: 'ESP32 5 V (USB)' },
+  blk:  { base: '#2b2b2b', name: 'black' },
 };
 function wire(pts, c) {
   const d = 'M' + pts.map(p => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join(' L ');
@@ -209,7 +210,8 @@ function rj45(x, y, jackLeft, ref, name) {
   el(g, 'rect', { x: tx, y: y + 3.4, width: 15, height: 42.2, rx: 0.6, fill: '#1f7fcc', stroke: '#0f4c80', 'stroke-width': 0.4 });
   const pins = [];
   for (let i = 0; i < 8; i++) {
-    const py = TERM_Y(i) - 200 + y;
+    // J2 is turned 180° relative to J1, so its terminal order runs the other way (8 at the top)
+    const py = TERM_Y(jackLeft ? 7 - i : i) - 200 + y;
     screw(g, tx + 7.5, py, 1.75);
     // wire entry on the outer side
     el(g, 'rect', { x: jackLeft ? tx + 12.2 : tx + 0.3, y: py - 1.2, width: 2.5, height: 2.4, fill: '#0b2d4d' });
@@ -392,24 +394,33 @@ el(gB, 'rect', { x: 351, y: 85, width: 7, height: 6, rx: 1.2, fill: '#2b2b2b' })
 charger(384, 68);
 
 // ---------- wires ----------
+// Terminal numbers below are the numbers PRINTED ON THE RJ45 BREAKOUT BOARDS (index i = terminal i+1).
+//  1 keypad +5 V   2 unused   3 box +5 V   4 GND   5 GND   6 unused   7 button data (split)   8 display data
 const LANE = i => 258 + i * 4.2;
-const XL = i => 110 + (7 - i) * 3.5, XR = i => 310 - (7 - i) * 3.5;
-const pairCol = [C.orW, C.or, C.gnW, C.bl, C.blW, C.gn, C.brW, C.br];
-// straight-through pairs (all except pin 2)
-[0, 2, 3, 4, 5, 6, 7].forEach(i => {
-  const y = TERM_Y(i);
-  wire([[106, y], [XL(i), y], [XL(i), LANE(i)], [XR(i), LANE(i)], [XR(i), y], [314, y]], pairCol[i]);
+// J1: terminal i+1 at TERM_Y(i) (1 at the top). J2 is turned 180°: terminal i+1 at TERM_Y(7-i) (8 at the top).
+const XL = i => 110 + i * 3.5, XR = i => 310 - (7 - i) * 3.5;
+const J2Y = i => TERM_Y(7 - i), J1Y = i => TERM_Y(i);
+const termCol = [C.d5v, C.unu, C.d5v, C.gnd, C.gnd, C.unu, C.btn, C.disp];
+// straight-through (all except terminal 7). The order reverses between the boards, so the
+// wires cross once, all in the block just left of J1.
+// Only terminals the keypad actually uses are wired through: 1, 4, 5, 8 (and 7 via the relay).
+// 2 and 6 are left unconnected; 3 is only taken from J1 (box side) to the level shifter HV.
+[0, 3, 4, 7].forEach(i => {
+  wire([[106, J2Y(i)], [XL(i), J2Y(i)], [XL(i), LANE(i)], [XR(i), LANE(i)], [XR(i), J1Y(i)], [314, J1Y(i)]], termCol[i]);
 });
+wire([[314, J1Y(2)], [XR(2), J1Y(2)], [XR(2), LANE(2)], [SH_X(2), LANE(2)], [SH_X(2), 174]], C.d5v);   // J1.3 -> HV
+el(gL, 'rect', { x: XL(0) - 2.5, y: 252.5, width: XL(7) - XL(0) + 5, height: 37, rx: 1.5, fill: 'none', stroke: '#9aa0a6', 'stroke-width': 0.35, 'stroke-dasharray': '1.5 1' });
+txt(gL, XL(7) + 4, 255.2, 'order reverses (J2 turned 180°)', 2.1, { fill: '#666' });
+txt(gL, XL(7) + 4, 258.0, 'no connections in this box', 2.1, { fill: '#666' });
 // taps to the level shifter HV side
 const HVY = 174, LVY = 143.5;
-wire([[SH_X(4), LANE(0)], [SH_X(4), HVY]], C.orW); dot(SH_X(4), LANE(0));   // HV3 <- pin 1
-wire([[SH_X(3), LANE(3)], [SH_X(3), HVY]], C.bl);  dot(SH_X(3), LANE(3));   // GND <- pin 4
-wire([[SH_X(2), LANE(5)], [SH_X(2), HVY]], C.gn);  dot(SH_X(2), LANE(5));   // HV  <- pin 6
-// orange, keypad side: J2.2 -> HV2 and relay NC
-wire([[106, TERM_Y(1)], [108, TERM_Y(1)], [108, 190], [SH_X(1), 190], [SH_X(1), HVY]], C.or);
-wire([[133, 190], [133, 71], [125, 71]], C.or); dot(133, 190);
-// orange, box side: J1.2 -> relay COM
-wire([[314, TERM_Y(1)], [312, TERM_Y(1)], [312, 195], [138, 195], [138, 61.5], [125, 61.5]], C.or);
+wire([[SH_X(4), LANE(7)], [SH_X(4), HVY]], C.disp); dot(SH_X(4), LANE(7));  // HV3 <- terminal 8 (display data)
+wire([[SH_X(3), LANE(3)], [SH_X(3), HVY]], C.gnd);  dot(SH_X(3), LANE(3));  // GND <- terminal 4
+// terminal 7, keypad side: J2.7 -> HV2 and relay NC
+wire([[106, J2Y(6)], [108, J2Y(6)], [108, 190], [SH_X(1), 190], [SH_X(1), HVY]], C.btn);
+wire([[133, 190], [133, 71], [125, 71]], C.btn); dot(133, 190);
+// terminal 7, box side: J1.7 -> relay COM
+wire([[314, J1Y(6)], [312, J1Y(6)], [312, 195], [138, 195], [138, 61.5], [125, 61.5]], C.btn);
 // HV1 -> relay NO (ESP32 TX path)
 wire([[SH_X(0), HVY], [SH_X(0), 185], [143, 185], [143, 52], [125, 52]], C.yel);
 // relay header
@@ -428,7 +439,7 @@ wire([[SH_X(4), LVY], [SH_X(4), 136], [311.12, 136], [311.12, 113]], C.cya);    
 function tag(x, y, s, c, anchor = 'start') {
   const w = s.length * 1.35 + 3;
   const rx = anchor === 'end' ? x - w : anchor === 'middle' ? x - w / 2 : x;
-  el(gL, 'rect', { x: rx, y: y - 2.4, width: w, height: 3.4, rx: 0.8, fill: '#fff', stroke: c.base === '#fbfbfb' ? c.stripe : c.base, 'stroke-width': 0.4 });
+  el(gL, 'rect', { x: rx, y: y - 2.4, width: w, height: 3.4, rx: 0.8, fill: '#fff', stroke: c.base === '#d5d8db' ? '#9aa0a6' : c.base, 'stroke-width': 0.4 });
   txt(gL, rx + w / 2, y + 0.2, s, 2.1, { 'text-anchor': 'middle', fill: '#222', 'font-weight': 600 });
 }
 tag(240, 49.2, 'GPIO17 TX → box', C.yel);
@@ -436,27 +447,34 @@ tag(258, 45.2, 'GPIO4 → relay IN', C.gry);
 tag(268, 41.2, '3.3 V', C.pnk);
 tag(240, 131.2, 'GPIO26 ← keypad data', C.vio);
 tag(254, 135.2, 'GPIO27 ← display data', C.cya);
-tag(80, 125.2, '5 V (VIN) → relay', C.red);
+tag(80, 125.2, 'ESP32 5 V (VIN) → relay', C.red);
 tag(60, 121.2, 'GND', C.blk);
 tag(70, 117.2, 'relay IN', C.gry);
-tag(150, 189.2, 'keypad → box data (keypad side)', C.or);
-tag(250, 194.2, 'box side → relay COM', C.or);
-tag(150, 184.2, 'ESP32 TX → NO', C.yel);
-tag(200, 257.2, 'pin 1: display data (also to HV3)', C.orW);
-tag(200, 270.0, 'pin 4: GND', C.bl);
-tag(200, 278.4, 'pin 6: desk +5 V (only to HV)', C.gn);
+tag(146, 189.2, 'terminal 7 (keypad side) → HV2 + relay NC', C.btn);
+tag(240, 194.2, 'terminal 7 (box side) → relay COM', C.btn);
+tag(146, 184.2, 'ESP32 TX → NO', C.yel);
+const laneTags = [
+  [0, '1: keypad +5 V'], [2, '3: box +5 V, J1 side only → level shifter HV'], [3, '4: GND (also to shifter GND)'],
+  [4, '5: GND'], [7, '8: display data (also to HV3)'],
+];
+laneTags.forEach(([i, s]) => tag(214, LANE(i) + 0.9, s, termCol[i]));
 
 // ---------- title + notes ----------
-txt(gL, 8, 13, 'Desk bridge: wiring diagram', 7, { 'font-weight': 700 });
+txt(gL, 8, 13, 'Desk bridge: wiring diagram (rev B)', 7, { 'font-weight': 700 });
 txt(gL, 8, 19.5, 'QMOBILI MOTION / SHD03-3 · ESP32 bridge with bypass relay · boards drawn 2:1 (level shifter 3:1), placed as in the enclosure (keypad end left)', 2.6, { fill: '#555' });
-txt(gL, 8, 24, 'Sheet 1 of 3 · 2026-12-02 · legend and connection list: sheet 2 · parts, placement, checks: sheet 3', 2.4, { fill: '#777' });
-const nb = el(gL, 'g', {});
-el(nb, 'rect', { x: 160, y: 274, width: 0, height: 0, fill: 'none' });
-[['●', 'Dot = connection (splice / tap)'], ['┼', 'Crossing without a dot = NOT connected'], ['—', 'Desk wires: T568B colours · ESP32 side: jumper colours']].forEach(([s, t], k) => {
+txt(gL, 8, 24, 'Sheet 1 of 3 · 2026-12-03 · rev B: RJ45 terminals numbered as printed on the breakout boards (rev A had them mirrored) · desk wires coloured by function', 2.4, { fill: '#c62828', 'font-weight': 600 });
+[['●', 'Dot = connection (splice / tap)'], ['┼', 'Crossing without a dot = NOT connected'], ['—', 'Desk wires coloured by function, ESP32 side by jumper colour (sheet 2)']].forEach(([s, t], k) => {
   txt(gL, 330, 268 + k * 4.4, s, 2.8, { 'font-weight': 700, 'text-anchor': 'middle' });
   txt(gL, 334, 268 + k * 4.4, t, 2.4, { fill: '#333' });
 });
-txt(gL, 8, 290, 'Keypad side: J2 terminals 1–8 → straight through to J1, except pin 2 (orange), which goes through the relay (NC = keypad, COM = box, NO = ESP32 TX).', 2.4, { fill: '#555' });
+// keypad cable colours (as seen in the user's plug)
+txt(gL, 4, 260, 'Keypad cable in J2', 2.6, { 'font-weight': 700 });
+txt(gL, 4, 264, '1 yellow · 4 red · 5 white', 2.3, { fill: '#333' });
+txt(gL, 4, 267.6, '7 brown · 8 green', 2.3, { fill: '#333' });
+txt(gL, 4, 271.2, '2, 3, 6: empty', 2.3, { fill: '#777' });
+txt(gL, 8, 294.5, 'J1/J2 terminal numbers = the numbers printed on the RJ45 breakout boards (J2 is turned 180°, so its numbers run 8 → 1 top to bottom). Same number to same number for 1, 4, 5, 8 · 7 via the relay (NC = keypad, COM = box, NO = ESP32 TX) · J1·3 → HV only · 2 and 6 unconnected.', 2.4, { fill: '#555' });
+txt(gL, 4, 274.8, 'Unused by the keypad, so not wired:', 2.2, { fill: '#777' });
+txt(gL, 4, 278.2, '2, 6 (both boards), J2·3', 2.2, { fill: '#777' });
 
 // ---------- page 2: legend + connection table ----------
 function swatch(c, w = 14) {
@@ -466,35 +484,29 @@ function swatch(c, w = 14) {
   return s;
 }
 const legend = [
-  [C.orW, 'orange-white: desk pin 1, display data box → keypad'],
-  [C.or, 'orange: desk pin 2, button data keypad → box (split by the relay)'],
-  [C.gnW, 'green-white: desk pin 3, unused'],
-  [C.bl, 'blue: desk pin 4, GND'],
-  [C.blW, 'blue-white: desk pin 5, GND'],
-  [C.gn, 'green: desk pin 6, desk +5 V (level shifter HV only)'],
-  [C.brW, 'brown-white: desk pin 7, unused'],
-  [C.br, 'brown: desk pin 8, unused'],
-  [C.yel, 'yellow: ESP32 TX path GPIO17 → LV1 → HV1 → relay NO'],
-  [C.gry, 'grey: relay control GPIO4 → LV4 → HV4 → relay IN'],
-  [C.vio, 'violet: GPIO26 ← LV2 (keypad button data, listen)'],
-  [C.cya, 'cyan: GPIO27 ← LV3 (display data, listen)'],
-  [C.pnk, 'pink: ESP32 3V3 → level shifter LV (3.3 V reference)'],
-  [C.red, 'red: ESP32 VIN (5 V from USB) → relay VCC'],
-  [C.blk, 'black: GND (ESP32, relay, level shifter LV side)'],
+  [C.d5v, 'desk +5 V: terminal 1 (keypad supply, straight through) and J1·3 (level shifter HV only)'],
+  [C.gnd, 'GND: terminals 4 and 5 (4 also to the level shifter GND), and all ESP32-side grounds'],
+  [C.btn, 'button data, keypad → box: terminal 7 (split by the relay)'],
+  [C.disp, 'display data, box → keypad: terminal 8 (also to HV3)'],
+  [C.yel, 'ESP32 TX path: GPIO17 → LV1 → HV1 → relay NO'],
+  [C.gry, 'relay control: GPIO4 → LV4 → HV4 → relay IN'],
+  [C.vio, 'GPIO26 ← LV2 (keypad button data, listen)'],
+  [C.cya, 'GPIO27 ← LV3 (display data, listen)'],
+  [C.pnk, 'ESP32 3V3 → level shifter LV (3.3 V reference)'],
+  [C.red, 'ESP32 VIN (5 V from USB) → relay VCC. Never joined to the desk +5 V'],
 ];
 const lt = document.getElementById('legend');
 legend.forEach(([c, t]) => lt.insertAdjacentHTML('beforeend', `<tr><td class="sw">${swatch(c)}</td><td>${t}</td></tr>`));
 const conns = [
-  [C.orW, 'J2 · 1', 'J1 · 1, and U2 HV3', 'Display data box → keypad. The ESP32 listens via LV3 → GPIO27'],
-  [C.or, 'J2 · 2 (keypad)', 'U2 HV2, and K1 NC', 'Button data from the keypad. The ESP32 reads it via LV2 → GPIO26. NC = bypass path'],
-  [C.or, 'J1 · 2 (box)', 'K1 COM', 'Button data into the control box'],
+  [C.d5v, 'J2 · 1', 'J1 · 1', 'Desk +5 V, the keypad\'s supply (keypad wire: yellow)'],
+  [C.d5v, 'J1 · 3', 'U2 HV', 'Desk +5 V from the box: the level shifter\'s 5 V reference only. J2·3 stays empty'],
+  [C.gnd, 'J2 · 4', 'J1 · 4, and U2 GND (HV side)', 'Ground (keypad wire: red). The level shifter joins desk GND and ESP32 GND'],
+  [C.gnd, 'J2 · 5', 'J1 · 5', 'Ground (keypad wire: white)'],
+  [C.unu, 'J1/J2 · 2, 6', '—', 'Not connected (the keypad has no wires there)'],
+  [C.btn, 'J2 · 7 (keypad)', 'U2 HV2, and K1 NC', 'Button data from the keypad (keypad wire: brown). The ESP32 reads it via LV2 → GPIO26. NC = bypass path'],
+  [C.btn, 'J1 · 7 (box)', 'K1 COM', 'Button data into the control box'],
   [C.yel, 'U2 HV1', 'K1 NO', 'ESP32 TX towards the box (used while the relay is energised)'],
-  [C.gnW, 'J2 · 3', 'J1 · 3', 'Unused, passed through'],
-  [C.bl, 'J2 · 4', 'J1 · 4, and U2 GND (HV side)', 'Ground. The level shifter joins desk GND and ESP32 GND'],
-  [C.blW, 'J2 · 5', 'J1 · 5', 'Ground'],
-  [C.gn, 'J2 · 6', 'J1 · 6, and U2 HV', 'Desk +5 V: the level shifter\'s 5 V reference only'],
-  [C.brW, 'J2 · 7', 'J1 · 7', 'Unused, passed through'],
-  [C.br, 'J2 · 8', 'J1 · 8', 'Unused, passed through'],
+  [C.disp, 'J2 · 8', 'J1 · 8, and U2 HV3', 'Display data box → keypad (keypad wire: green). The ESP32 listens via LV3 → GPIO27'],
   [C.yel, 'U2 LV1', 'U1 GPIO17 (TX2)', 'UART TX, 9600 baud, to the box'],
   [C.vio, 'U2 LV2', 'U1 GPIO26 (D26)', 'UART RX from the keypad'],
   [C.cya, 'U2 LV3', 'U1 GPIO27 (D27)', 'UART RX from the box (display)'],
@@ -534,7 +546,6 @@ P('text', { x: 238, y: 30, 'font-size': 3, 'text-anchor': 'end', fill: '#555' },
 box(4, 70, 66, 40, '#1e6b3a', 'J2 RJ45', 'jack through end wall');
 box(170, 70, 66, 40, '#1e6b3a', 'J1 RJ45', 'jack through end wall');
 box(102, 76, 30, 25, '#1b3f94', 'U2', 'shifter');
-[[80, 96], [150, 96]].forEach(([x, y]) => { P('circle', { cx: x, cy: y, r: 2.5, fill: 'none', stroke: '#777', 'stroke-width': 0.6 }); P('text', { x, y: y + 7, 'font-size': 2.8, 'text-anchor': 'middle', fill: '#777' }, 'zip-tie anchor'); });
 
 // ?p=2 / ?p=3 shows a single page (used for previews)
 const m = location.search.match(/p=(\d)/);
