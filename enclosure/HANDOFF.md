@@ -1,10 +1,19 @@
 # Enclosure: handover
 
-Status as of 2026-12-01. The first complete model exists. A floor-only test plate is exported for a test print. Nothing has been printed or physically verified yet.
+Status as of 2026-12-03:
+- The model is complete, and so are the STLs for the base, the lid and a floor-only test plate.
+- The user has test-printed an earlier test plate. Feedback from that print led to the rectangular posts and the 2026-12-03 changes.
+- The RJ45 boards have arrived. Their wiring was verified on the real desk, but nobody has measured the jack face or the pin positions with calipers yet. See "Still assumed".
+
+Changes on 2026-12-03, at the user's request:
+- M2.5 pilot holes in all 4 ESP32 posts, replacing the round pegs.
+- RJ45 boards now sit in a wrap-around frame, with full-width seat ledges under both short ends and rectangular screw posts. This replaces the round posts and the ribs.
+- Zip-tie anchors removed.
+- Level shifter brackets raised to 5 mm.
 
 ## Read this first
 - **`DESIGN_BRIEF.md` is the requirements document.** It's the original README from the Fusion work folder. Section 7 is the table of measurements, and its "User's value" column holds what the user actually measured. Below that table is a list of the user's decisions. Update that table whenever new measurements come in.
-- **`enclosure.py` is the single source of truth for the geometry.** The model in Fusion isn't edited by hand. Change a value in the `P` dict at the top of the script, then re-run it. The script deletes the components `Base`, `Lid` and `Reference parts` and rebuilds them. It uses Fusion's `TemporaryBRepManager` and puts each result in a base feature, so the timeline has no parametric history apart from the label engravings.
+- **`enclosure.py` is the single source of truth for the geometry.** The model in Fusion isn't edited by hand. Change a value in the `P` dict at the top of the script, then re-run it. The script deletes the components `Base`, `Lid`, `Reference parts` and `Test plate` and rebuilds them. It uses Fusion's `TemporaryBRepManager` and puts each result in a base feature, so the timeline has no parametric history apart from the label engravings.
 - **How the script is run:** through the Fusion MCP server (`http://127.0.0.1:27182/mcp`, registered in Claude Code as `fusion`, tool `fusion_mcp_execute` with `featureType: "script"`). The loader below runs the file straight from disk:
   ```python
   import adsk.core
@@ -33,7 +42,7 @@ Coordinates in the script: X runs along the box, with X=0 at the inner face of t
  ┌──────────────────────────────────────────────────────────────────────┐
  │[RELAY 42.5×16.5 in frame]terminals→   keep-out   ((antenna)[ ESP32 ]USB╞ USB-C
  │                                                                      │
- ╡[J2 RJ45]   anchor  [level shifter]  anchor                 [J1 RJ45]╞ RJ45
+ ╡[J2 RJ45]           [level shifter]                         [J1 RJ45]╞ RJ45
  └──────────────────────────────────────────────────────────────────────┘
    back row = high Y,  front row = low Y
 ```
@@ -43,22 +52,30 @@ Coordinates in the script: X runs along the box, with X=0 at the inner face of t
 Features in the **Base**:
 - **Lid fixing:** four corner bosses, Ø 7.6 mm, with Ø 4.0 × 6 mm holes for M3 heat-set inserts.
 - **RJ45 boards (J1, J2):**
-  - Each sits on 2 posts, 4 mm tall and Ø 5.5 mm, with Ø 2.5 mm pilot holes for M3 self-tapping screws.
-  - Two ribs behind each board's back edge take the force of plugging in.
+  - Each board sits in a **wrap-around frame**, 1.2 mm walls with 0.2 mm clearance, like the relay's:
+    - The two side walls are 7 mm tall and run from the end wall to behind the board. The PCB top is at 5.6 mm.
+    - The back wall, behind the screw terminals, is a 2 mm wall only as tall as the PCB top. It takes the plug-in force, and it leaves the screw terminals and their wires free.
+    - The wires leave towards the middle of the box. Terminals 1, 3, 4, 5, 7 and 8 are used.
+  - **Seat ledges:** full board width, 4 mm tall, under both short ends of the board. Each reaches 4 mm under the board (`rj_ledge`).
+    - The jack-end ledge has two relief pockets, 3.4 × 2.5 mm deep, at ±8.1 mm from the board's centre line and from 2.6 mm behind the jack edge. They leave room for the jack's shield-tab solder joints.
+    - Those pocket positions were **scaled from the listing's drawing**. Check them on the real board.
+  - **Screw posts:** 2 rectangular posts, 6 × 6 mm and 4 mm tall, at the board's holes. Each has a Ø 2.5 mm pilot hole for an M3 self-tapping screw.
+  - Until 2026-12-03 there were round posts plus two ribs here instead.
   - The jack openings are 16.6 × 14.1 mm, through the end walls.
 - **ESP32:**
   - It sits on 4 **rectangular** posts, 6 (X) × 7 (Y) mm and 12 mm tall, so the 7 mm pins underneath hang free.
     - The posts were made rectangular on 2026-12-02 because the user's Ender 3 printed the earlier small round Ø 5 mm posts poorly.
     - Prefer square or rectangular shapes for small features on this printer.
     - The test plate removes a Ø 8 mm column around each corner boss, which takes a small notch out of the post nearest the boss at the USB end. On the real base, that post merges into the boss instead.
-  - At the USB end, the posts have Ø 2.2 mm pilot holes for M2.5 screws.
-  - At the antenna end, the posts end in **round Ø 2.6 mm plastic pegs**, so there's no metal near the antenna. The user asked to keep the pegs round; only the posts are rectangular.
+  - **All 4 posts** have Ø 2.2 mm pilot holes for M2.5 screws.
+    - The antenna-end posts had plastic pegs until 2026-12-03.
+    - The user accepted metal screws at the antenna end, knowing they're close to the antenna. If WiFi turns out weak, nylon M2.5 screws there are the first thing to try.
   - The USB-C opening is 12.6 × 7.6 mm with R2.5 corners, sized for a cable plug. Its centre is 15.2 mm above the floor.
 - **Relay:**
   - It sits in a frame, 6 mm tall, that is open at the screw-terminal end.
   - Four 4 × 4 mm corner ledges, 2.5 mm tall, hold the relay PCB up so its solder pins hang free.
-- **Level shifter:** four L-shaped corner brackets, 3 mm tall. It's meant to be held with hot glue.
-- **Wiring:** two zip-tie anchors on the floor, at X=40 and X=72. They keep the wire run between J1 and J2 flat on the floor and away from the antenna.
+- **Level shifter:** four L-shaped corner brackets, **5 mm tall** (3 mm until 2026-12-03), around the 3 mm board. It's meant to be held with hot glue.
+- **Wiring:** the zip-tie anchors were removed on 2026-12-03 at the user's request (`anchors=()`). Keep the wire run between J1 and J2 along the front, more than 15 mm from the antenna.
 - **Mounting tabs:** two of them, flush with the floor, staggered on the long sides at X=79 and X=35. Each has a Ø 4.5 mm hole with a Ø 9 mm countersink for wood screws.
 - **Labels:** "KEYPAD", "DESK BOX" and "5V USB" are engraved 0.6 mm deep. They're rotated so they read correctly **when installed upside-down**, which means they look upside-down in the model.
 

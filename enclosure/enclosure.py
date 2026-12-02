@@ -25,22 +25,26 @@ P = dict(
     # --- RJ45 breakout (eMAG EMRO-EMA3-I500755474) ---
     rj_L=33.0, rj_W=24.49, pcb_t=1.6,
     rj_hole_x=13.0, rj_hole_sp=20.0,  # hole distance from jack end, hole spacing
-    rj_standoff=4.0, rj_post_d=5.5, rj_pilot=2.5,   # M3 self-tapping
+    rj_standoff=4.0, rj_pilot=2.5,    # M3 self-tapping
+    rj_post_x=6.0, rj_post_y=6.0,     # rectangular screw posts at the 2 holes
+    rj_ledge=4.0,                     # full-width seat ledges under both short ends of the board
+    rj_frame_h=7.0,                   # wrap-around frame side walls (PCB top is at 5.6)
+    rj_tab_dy=8.1, rj_tab_x=2.6,      # relief pockets in the jack-end ledge for the jack's shield-tab
+    rj_tab_w=3.4, rj_tab_depth=2.5,   #   solder joints (offset from board centre, start from jack edge)
     jack_w=16.0, jack_h=13.5, jack_d=21.0,
-    rib_t=2.0, rib_len=5.0,
+    rib_t=2.0,                        # back wall of the frame (takes the plug-in force), PCB-top high
     # --- ESP32 30-pin ---
     esp_L=51.0, esp_W=28.0, esp_top=4.0,  # esp_top = PCB + parts above the PCB bottom
-    esp_hole=2.5, esp_standoff=12.0, esp_pilot=2.2,  # M2.5 at USB end
+    esp_hole=2.5, esp_standoff=12.0, esp_pilot=2.2,  # M2.5 screws in all 4 posts
     esp_post_x=6.0, esp_post_y=7.0,   # rectangular posts (prints better than round on the Ender)
-    esp_peg_d=2.6, esp_peg_h=2.5,     # round plastic pegs at antenna end (no metal near antenna)
     usb_w=12.6, usb_h=7.6, usb_r=2.5, usb_above_pcb=1.6,
     # --- relay module ---
     rl_L=42.5, rl_W=16.5, rl_H=18.0, rl_x0=3.0,
     rl_ledge=2.5, rl_frame_h=6.0, frame_t=1.2, rl_pad=4.0,
     # --- level shifter (no pins, soldered) ---
-    ls_L=15.0, ls_W=12.5, ls_x0=52.0, ls_y0=8.0, ls_clip_h=3.0, ls_clip_len=4.0,
-    # --- zip-tie anchors on the floor (x, y) ---
-    anchors=((40.0, 14.0), (72.0, 14.0)),
+    ls_L=15.0, ls_W=12.5, ls_x0=52.0, ls_y0=8.0, ls_clip_h=5.0, ls_clip_len=4.0,
+    # --- zip-tie anchors on the floor (x, y); removed at the user's request 2026-12-03 ---
+    anchors=(),
     # --- mounting tabs (flush with the floor) ---
     tab_out=16.0, tab_w=16.0, tab_t=4.0, tab_hole=4.5, tab_csk=9.0,
     tab_front_x=79.0, tab_back_x=35.0,
@@ -141,31 +145,44 @@ def run(_context: str):
         add(base, zcyl(x, y, -0.01, H, p["boss_d"]))
         cuts.append(zcyl(x, y, H - p["insert_depth"], H + 1, p["insert_d"]))
 
-    # RJ45 boards: screw posts, back-stop ribs, jack openings
-    for j, back_sign in ((j2, +1), (j1, -1)):
-        hx = j["x0"] + p["rj_hole_x"] if back_sign > 0 else j["x1"] - p["rj_hole_x"]
+    # RJ45 boards: wrap-around frame, seat ledges under both short ends, rectangular screw posts
+    ft = p["frame_t"]
+    sb = p["rj_standoff"]
+    for j, s in ((j2, +1), (j1, -1)):
+        # s = +1: jack end at low X (J2); s = -1: jack end at high X (J1)
+        jack_edge = j["x0"] if s > 0 else j["x1"]
+        back_edge = j["x1"] if s > 0 else j["x0"]
+        wall_face = 0.0 if s > 0 else L
+        # screw posts
+        hx = jack_edge + s * p["rj_hole_x"]
+        qx, qy = p["rj_post_x"] / 2, p["rj_post_y"] / 2
         for hy in (j["yc"] - p["rj_hole_sp"] / 2, j["yc"] + p["rj_hole_sp"] / 2):
-            add(base, zcyl(hx, hy, -0.01, p["rj_standoff"], p["rj_post_d"]))
-            cuts.append(zcyl(hx, hy, -1.0, p["rj_standoff"] + 1, p["rj_pilot"]))
-        # ribs behind the PCB's back edge take the plug insertion force
-        rx = j["x1"] + c if back_sign > 0 else j["x0"] - c - p["rib_t"]
-        for (ya, yb) in ((j["y0"], j["y0"] + p["rib_len"]), (j["y1"] - p["rib_len"], j["y1"])):
-            add(base, box(rx, ya, -0.01, rx + p["rib_t"], yb, pcb_top_rj))
+            add(base, box(hx - qx, hy - qy, -0.01, hx + qx, hy + qy, sb))
+            cuts.append(zcyl(hx, hy, -1.0, sb + 1, p["rj_pilot"]))
+        # seat ledges, full board width, reaching rj_ledge under each short end
+        add(base, box(wall_face, j["y0"], -0.01, jack_edge + s * p["rj_ledge"], j["y1"], sb))
+        add(base, box(back_edge - s * p["rj_ledge"], j["y0"], -0.01, back_edge, j["y1"], sb))
+        # relief pockets in the jack-end ledge for the shield-tab solder joints
+        for ty in (j["yc"] - p["rj_tab_dy"], j["yc"] + p["rj_tab_dy"]):
+            cuts.append(box(jack_edge + s * p["rj_tab_x"], ty - p["rj_tab_w"] / 2, sb - p["rj_tab_depth"],
+                            jack_edge + s * (p["rj_ledge"] + 0.5), ty + p["rj_tab_w"] / 2, sb + 1))
+        # frame: side walls from the end wall to behind the board, back wall only PCB-top high
+        # so the screw terminals (wires leave towards the middle) stay reachable
+        bx = back_edge + s * (c + p["rib_t"])
+        for (ya, yb) in ((j["y0"] - c - ft, j["y0"] - c), (j["y1"] + c, j["y1"] + c + ft)):
+            add(base, box(wall_face, ya, -0.01, bx, yb, p["rj_frame_h"]))
+        add(base, box(back_edge + s * c, j["y0"] - c - ft, -0.01, bx, j["y1"] + c + ft, pcb_top_rj))
         # jack opening through the end wall
-        xa, xb = (-w - 1, 0.5) if back_sign > 0 else (L - 0.5, L + w + 1)
+        xa, xb = (-w - 1, 0.5) if s > 0 else (L - 0.5, L + w + 1)
         cuts.append(box(xa, j["yc"] - p["jack_w"] / 2 - p["clr"], pcb_top_rj - p["clr"],
                         xb, j["yc"] + p["jack_w"] / 2 + p["clr"], pcb_top_rj + p["jack_h"] + p["clr"]))
 
-    # ESP32 posts: screws at the USB end, plastic pegs at the antenna end
+    # ESP32 posts: rectangular, an M2.5 pilot hole in each of the 4
     px, py_ = p["esp_post_x"] / 2, p["esp_post_y"] / 2
     for hy in (esp["y0"] + p["esp_hole"], esp["y1"] - p["esp_hole"]):
-        xs = esp["x1"] - p["esp_hole"]
-        add(base, box(xs - px, hy - py_, -0.01, xs + px, hy + py_, p["esp_standoff"]))
-        cuts.append(zcyl(xs, hy, p["esp_standoff"] - 8, p["esp_standoff"] + 1, p["esp_pilot"]))
-        xa = esp["x0"] + p["esp_hole"]
-        add(base, box(xa - px, hy - py_, -0.01, xa + px, hy + py_, p["esp_standoff"]))
-        add(base, zcyl(xa, hy, p["esp_standoff"] - 0.01,
-                       p["esp_standoff"] + p["pcb_t"] + p["esp_peg_h"], p["esp_peg_d"]))
+        for hx in (esp["x1"] - p["esp_hole"], esp["x0"] + p["esp_hole"]):
+            add(base, box(hx - px, hy - py_, -0.01, hx + px, hy + py_, p["esp_standoff"]))
+            cuts.append(zcyl(hx, hy, p["esp_standoff"] - 8, p["esp_standoff"] + 1, p["esp_pilot"]))
     # USB-C opening, sized for the cable overmould
     cuts.append(rect_x(L - 0.5, L + w + 1, esp["yc"], usb_zc, p["usb_w"], p["usb_h"], p["usb_r"]))
 
