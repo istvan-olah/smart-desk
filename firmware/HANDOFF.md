@@ -157,7 +157,7 @@ powershell -File tools\gen_web_page.ps1            # only after editing web/inde
   - **Mind the duty cycle**: keep each round to about 1 min of motor time per 20 min.
 - `monitor.ps1`: periodic ping/page/heap/RSSI logging over WiFi.
 
-**The device:** `http://desk.local/` or by IP (currently 192.168.100.189, DHCP).
+**The device:** `http://desk.local/` or by its IP on the home network (DHCP; the USB `wifi` command prints it).
 
 ## 8. Known issues / quirks
 

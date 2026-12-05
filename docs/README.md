@@ -32,7 +32,7 @@ This document is the **contract for client apps** (mobile app, Home Assistant, s
 | | |
 |---|---|
 | Hostname | `desk.local` (mDNS). Service `_http._tcp`, instance name `desk`, port 80 |
-| Current IP | `192.168.100.189` (DHCP. It can change. Don't hard-code it) |
+| IP address | assigned by the router (DHCP). It can change, so don't hard-code it; find it via mDNS or the router |
 | Protocol | Plain HTTP/1.1 on the local network only. No TLS |
 | Format | Responses: JSON. Requests: `application/x-www-form-urlencoded` body (or the same fields as a query string) |
 

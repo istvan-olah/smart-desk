@@ -27,7 +27,7 @@ Turns a **QMOBILI MOTION** electric standing desk (control box SHD03-3) into a W
 
 ## Facts every part relies on
 
-- **Device address:** `http://desk.local/` (mDNS), currently `192.168.100.189` (DHCP). Every POST needs the header `X-Desk: 1`.
+- **Device address:** `http://desk.local/` (mDNS), or its IP on the home network (DHCP). Every POST needs the header `X-Desk: 1`.
 - **Desk:**
   - range **70.0 – 115.0 cm**
   - display resolution 0.1 cm below 100, whole cm from 100
