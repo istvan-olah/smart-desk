@@ -37,6 +37,11 @@ void deskLoop();
 
 // Simulate a key press for holdMs. Returns false if bridge mode is off.
 bool deskPress(uint8_t key, uint32_t holdMs = 300);
+
+// Press a preset so that it works on an unattended desk: if the display is dark it first
+// wakes it (the box ignores the first press after sleep), then presses the preset.
+bool deskPressPreset(uint8_t key);
+bool deskPresetWokeDisplay();
 void deskCancel();
 
 const DeskState& deskState();

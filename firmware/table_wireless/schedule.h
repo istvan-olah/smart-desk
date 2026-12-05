@@ -22,4 +22,5 @@ bool scheduleSet(bool enabled, const String& entries, String& error);
 
 String scheduleJson();
 String scheduleNext();          // e.g. "Tue 10:00 -> p2", "" if none
+String scheduleLastRun();       // e.g. "Fri 04 10:30 -> p3: woke display, then pressed", "" if none since boot
 String timeString();            // "2026-12-01 14:03:22" or "no time yet"

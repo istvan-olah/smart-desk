@@ -46,16 +46,31 @@ String timeString() {
   return buf;
 }
 
+static char lastRun[64] = "";        // what the last scheduled entry did (for /api/state)
+
+static void noteRun(const SchedEntry& e, const char* what) {
+  struct tm t;
+  char when[16] = "";
+  if (getLocalTime(&t, 0)) strftime(when, sizeof(when), "%a %d %H:%M", &t);
+  snprintf(lastRun, sizeof(lastRun), "%s -> %s: %s", when, keyName(e.key), what);
+  Serial.printf("[schedule] %02d:%02d -> %s: %s\n", e.hour, e.minute, keyName(e.key), what);
+}
+
 static void fire(int i) {
   const SchedEntry& e = entries[i];
   if (deskMemoryModeRisk()) {          // M pressed recently: a preset press would overwrite it
-    if (pendingIdx != i) { pendingIdx = i; pendingSince = millis(); Serial.println("[schedule] waiting: M mode active"); }
+    if (pendingIdx != i) { pendingIdx = i; pendingSince = millis(); noteRun(e, "waiting, M mode active"); }
     return;
   }
   pendingIdx = -1;
-  bool ok = deskPress(e.key, 300);
-  Serial.printf("[schedule] %02d:%02d -> %s %s\n", e.hour, e.minute, keyName(e.key),
-                ok ? "" : "(bridge off, skipped)");
+  bool wasDark = !deskState().displayOn;
+  if (!deskPressPreset(e.key)) noteRun(e, "skipped, bridge off");
+  else noteRun(e, wasDark ? "woke display, then pressed" : "pressed");
+}
+
+String scheduleLastRun() {
+  Lock l;
+  return lastRun;
 }
 
 void scheduleLoop() {
@@ -66,7 +81,7 @@ void scheduleLoop() {
   Lock l;
   // retry a postponed entry for up to 2 minutes
   if (pendingIdx >= 0) {
-    if (millis() - pendingSince > 120000) { pendingIdx = -1; Serial.println("[schedule] gave up (M mode)"); }
+    if (millis() - pendingSince > 120000) { noteRun(entries[pendingIdx], "gave up, M mode stayed active"); pendingIdx = -1; }
     else if (!deskMemoryModeRisk()) fire(pendingIdx);
   }
 

@@ -10,6 +10,13 @@ These changes were made to the desk firmware **after** the mobile app received i
 |---|---|---|
 | `minHeight` | number \| null | Desk's **bottom limit** in cm. Currently **70.0** |
 | `maxHeight` | number \| null | Desk's **top limit** in cm. Currently **115.0** |
+| `lastSchedule` | string | *(added 2026-12-06)* What the last scheduled entry did since boot, e.g. `"Fri 04 10:30 -> p3: woke display, then pressed"`, `"... : pressed"`, `"... : skipped, bridge off"`, `"... : waiting, M mode active"`. `""` if none has fired since boot. The app can show it under the schedule as "last run" |
+
+**Schedule fix (2026-12-06):**
+- **Before:** scheduled presets didn't move an unattended desk. With the display dark, the box treats the first press as "wake up" only.
+- **Now:** a scheduled entry wakes the display first (a short down tap), then presses the preset.
+- **Verified on the desk:** an entry at 01:20 with the display dark drove from 70.0 to preset 3 (104 cm).
+- `POST /api/press` is unchanged (raw single press). Clients pressing a preset on a dark display still need to press twice, as described in the README.
 
 - The limits are learned when the desk is driven into an end stop, or set on the device. `null` = not known yet: fall back to the general 50–130 validation.
 - **Use them for the height slider/input range** and for validating favourites ("Stand 118" is impossible on this desk).

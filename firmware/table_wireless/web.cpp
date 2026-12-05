@@ -138,6 +138,7 @@ static esp_err_t handleState(httpd_req_t* req) {
   j += ",\"scheduleEnabled\":"; j += scheduleEnabled() ? "true" : "false";
   j += ",\"time\":\"";        j += timeString();
   j += "\",\"next\":\"";      j += scheduleNext();
+  j += "\",\"lastSchedule\":\""; j += jsonEscape(scheduleLastRun());
   j += "\",\"uptime\":";      j += millis() / 1000;
   j += ",\"rssi\":";          j += WiFi.RSSI();
   j += ",\"heap\":";          j += ESP.getFreeHeap();

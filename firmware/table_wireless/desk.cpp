@@ -38,6 +38,13 @@ static char goStatus[72] = "";
 static float limitMin = NAN, limitMax = NAN;   // end stops found by driving into them (saved)
 static void goStep();
 
+// Wake-safe preset press (used by the schedule). While the display is dark, the box treats the
+// first press as "wake up" only, so a single preset tap from an unattended desk did nothing.
+static volatile uint8_t presetStage = 0;   // 0 idle, 1 woke the display, 2 preset pressed
+static uint8_t presetKey = 0;
+static uint32_t presetT0 = 0;
+static void presetStep();
+
 // Learned motion model (saved in flash, refined after every move):
 //   run-on after releasing a held key  = runOn[dir] (s) * speed at release (cm/s)
 //   a correction tap of t ms moves about t / tapGain cm; taps shorter than tapMin don't move it
@@ -234,6 +241,7 @@ void deskLoop() {
   }
   if (st.moving && millis() - lastHeightChangeMs >= 1000) st.moving = false;
   goStep();
+  presetStep();
   persistHeight();
 }
 
@@ -247,6 +255,7 @@ static void inject(uint8_t key, uint32_t holdMs) {
 bool deskPress(uint8_t key, uint32_t holdMs) {
   if (!bridge) return false;
   goAbortReq = true;               // any manual press takes over from go-to-height
+  presetStage = 0;                 // ... and from a pending scheduled preset
   inject(key, holdMs);
   if (key == Key::M) st.lastMPressMs = millis();   // same "save preset" guard as a keypad M press
   return true;
@@ -254,7 +263,48 @@ bool deskPress(uint8_t key, uint32_t holdMs) {
 
 void deskCancel() {
   goAbortReq = true;
+  presetStage = 0;
   inject(0, 0);
+}
+
+bool deskPressPreset(uint8_t key) {
+  if (!bridge) return false;
+  goAbortReq = true;
+  presetKey = key;
+  presetT0 = millis();
+  if (st.displayOn) {
+    inject(key, 300);
+    presetStage = 2;
+  } else {
+    // Wake with a short DOWN tap rather than the preset itself: if the box ever did act on it,
+    // a down tap moves at most a few mm, while a preset would start a drive that the real
+    // press 0.7 s later might stop again.
+    inject(Key::DOWN, 150);
+    presetStage = 1;
+  }
+  if (debug) Serial.printf("[preset] %s, display %s\n", keyName(key), st.displayOn ? "on" : "dark: waking first");
+  return true;
+}
+
+bool deskPresetWokeDisplay() { return presetStage == 1; }
+
+static void presetStep() {
+  if (!presetStage) return;
+  uint32_t now = millis();
+  if (st.keypadKey) { presetStage = 0; return; }            // someone is using the keypad
+  if (presetStage == 1) {
+    if (st.displayOn && now - presetT0 > 700) {             // awake: now the real press
+      inject(presetKey, 300);
+      presetStage = 2;
+      presetT0 = now;
+      if (debug) Serial.printf("[preset] display awake, pressing %s\n", keyName(presetKey));
+    } else if (now - presetT0 > 4000) {
+      presetStage = 0;                                      // display never woke: give up
+      if (debug) Serial.println("[preset] display did not wake, giving up");
+    }
+  } else if (now - presetT0 > 500) {
+    presetStage = 0;                                        // press done
+  }
 }
 
 // ---------- go to height ----------
